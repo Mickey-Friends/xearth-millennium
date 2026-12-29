@@ -97,6 +97,7 @@ xearth - displays a shaded image of the Earth in an X window
 .RB [ \-nice 
 .I priority
 ]
+.RB [ \-png ]
 .RB [ \-gif ]
 .RB [ \-ppm ]
 .RB [ \-display 
@@ -122,7 +123,7 @@ instead of the root window; see the \fB\-root\fP, \fB\-noroot\fP, and
 \fB\-geometry\fP options (below). Finally,
 .I xearth
 can also render directly into PPM and GIF files instead of drawing
-into an X window; see the \fB\-ppm\fP and \fB\-gif\fP options
+into an X window; see the \fB\-png\fP, \fB\-ppm\fP and \fB\-gif\fP options
 (below).
 
 This man page documents version 1.1 of
@@ -269,7 +270,7 @@ specifiers as well.
 
 When rendering into the X root window, these values default to the
 dimensions of the root window. When producing a PPM or GIF file
-instead of drawing in the X root window (see the \fB\-ppm\fP and
+instead of drawing in the X root window (see the \fB\-png\fP, \fB\-ppm\fP and
 \fB\-gif\fP options, below), both values default to 512.
 
 When rendering into its own top-level X window, any values specified
@@ -589,6 +590,15 @@ default.
 Run the \fIxearth\fP process with priority \fIpriority\fP (see
 \fBnice(1)\fP and \fBsetpriority(2)\fP). By default, \fIxearth\fP runs
 at the priority of the process that invoked it, usually 0.
+
+.TP
+.B \-png
+Instead of drawing in an X window, write one PNG image (24-bit RGB) to
+standard output, with the original palette dither and built-in city markers.
+This mode does not connect to an X server. It accepts
+\fB\-markers\fP, \fB\-nomarkers\fP, \fB\-markerfile\fP and \fB\-label\fP.
+For \fB\-labelpos\fP, use signed X and Y offsets (for example, \fB+5+5\fP
+for the upper left or \fB\-5\-5\fP for the lower right).
 
 .TP
 .B \-gif

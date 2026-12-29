@@ -1,0 +1,52 @@
+# xearth 1.1, restored
+
+Kirk Lauritz Johnson's xearth draws the Earth as it looks from space. This is
+its original map and renderer, now with a CMake build and a PNG output that
+works without an X server. The X11 root-window mode is still the default in
+builds with X11 support.
+
+## Build and run
+
+Requires a C99 compiler, CMake 3.16 or later, and libpng 1.6 for the command
+line program. For the X11 build, install the X11 and Xt development packages.
+
+```sh
+cmake -S . -B build
+cmake --build build
+./build/xearth                 # X11, updates the root window
+```
+
+To build the command line program on a machine without X11:
+
+```sh
+cmake -S . -B build-headless -DXEARTH_X11=OFF
+cmake --build build-headless
+TZ=UTC ./build-headless/xearth -png -size 800,600 -time 1734782400 \
+  -pos 'fixed 36,-103' -nostars -grid -label > earth.png
+```
+
+`-png` writes one image to standard output. It uses the original dither and
+built-in cities. Use `-nomarkers` to omit them or `-markerfile path` to replace
+them. The [example marker file](tests/markers.txt) shows the format. The
+optional `-label` adds the date, viewing position and sun position. Use
+`-labelpos +5+5` for the top left, for example. Old scripts using `-ppm` and
+`-gif` still work; those two formats behave as they did in 1.1, without overlays.
+See [the manual source](xearth.man) for the rest of the options.
+
+To build only the frame renderer, use `-DXEARTH_BUILD_CLI=OFF`. It needs neither
+X11 nor libpng. See [DESIGN.md](DESIGN.md) for the frame API and regression tests.
+
+## History and license
+
+The root commit, tagged `upstream-1.1`, is the exact source tree from the
+[xearth 1.1 distribution](https://xearth.org/). The original [README](README),
+[HISTORY](HISTORY) and [INSTALL](INSTALL) describe the historical release;
+use this page for current build instructions.
+
+Copyright (C) 1989, 1990, 1993-1995, 1999 Kirk Lauritz Johnson. Parts as
+marked: Copyright (C) 1989, 1990, 1991 Jim Frost; Copyright (C) 1992 Jamie
+Zawinski. Permission to use, copy, modify and freely distribute xearth for
+non-commercial and not-for-profit purposes is granted without fee, provided
+that both the copyright notice and permission notice appear in all copies and
+supporting documentation. [Full original notice](LICENSE); the bundled bitmap
+font has [separate terms](third_party/ADOBE-FONT-LICENSE.txt).
