@@ -79,7 +79,7 @@ void dither_setup(int ncolors)
   nbytes = ncolors * 3;
   dither_colormap = (u_char *) malloc(nbytes);
   assert(dither_colormap != NULL);
-  xearth_bzero((char *) dither_colormap, nbytes);
+  memset(dither_colormap, 0, nbytes);
 
   level[0] = 0;
   for (i=1; i<=half; i++)
@@ -120,12 +120,12 @@ void dither_setup(int ncolors)
 
   curr = (s16or32 *) malloc(nbytes);
   assert(curr != NULL);
-  xearth_bzero((char *) curr, nbytes);
+  memset(curr, 0, nbytes);
   curr += 2;
 
   next = (s16or32 *) malloc(nbytes);
   assert(next != NULL);
-  xearth_bzero((char *) next, nbytes);
+  memset(next, 0, nbytes);
   next += 2;
 
   even_row = 1;
@@ -254,7 +254,7 @@ static void dither_row_ltor(u_char  *row, u16or32 *rslt)
   currtmp = curr;
   curr    = next;
   next    = currtmp;
-  xearth_bzero((char *) next, (unsigned) ((sizeof(s16or32) * 2) * wdth));
+  memset(next, 0, (unsigned) ((sizeof(s16or32) * 2) * wdth));
 }
 
 
@@ -357,7 +357,7 @@ static void dither_row_rtol(u_char  *row, u16or32 *rslt)
   currtmp = curr;
   curr    = next;
   next    = currtmp;
-  xearth_bzero((char *) next, (unsigned) ((sizeof(s16or32) * 2) * wdth));
+  memset(next, 0, (unsigned) ((sizeof(s16or32) * 2) * wdth));
 }
 
 
@@ -376,7 +376,7 @@ void mono_dither_setup(void)
 
   next = (s16or32 *) malloc(nbytes);
   assert(next != NULL);
-  xearth_bzero((char *) next, nbytes);
+  memset(next, 0, nbytes);
   next += 1;
 
   even_row = 1;
@@ -486,7 +486,7 @@ static void mono_dither_row_ltor(u16or32 *row)
   currtmp = curr;
   curr    = next;
   next    = currtmp;
-  xearth_bzero((char *) next, (unsigned) (sizeof(s16or32) * wdth));
+  memset(next, 0, (unsigned) (sizeof(s16or32) * wdth));
 }
 
 
@@ -558,5 +558,5 @@ static void mono_dither_row_rtol(u16or32 *row)
   currtmp = curr;
   curr    = next;
   next    = currtmp;
-  xearth_bzero((char *) next, (unsigned) (sizeof(s16or32) * wdth));
+  memset(next, 0, (unsigned) (sizeof(s16or32) * wdth));
 }

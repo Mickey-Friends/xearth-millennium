@@ -44,6 +44,9 @@
  */
 
 #include "xearth.h"
+#include "frame.h"
+#include <limits.h>
+#include <stdint.h>
 #include "kljcpyrt.h"
 
 static void new_stars (double);
@@ -107,7 +110,7 @@ static void render_next_row(s8or32 *buf, int     idx)
   int      _scanbitcnt;
   ScanBit *_scanbit;
 
-  xearth_bzero((char *) buf, (unsigned) (sizeof(s8or32) * wdth));
+  memset(buf, 0, (unsigned) (sizeof(s8or32) * wdth));
 
   /* explicitly copy scanbitcnt and scanbit to local variables
    * to help compilers figure out that they can be registered
@@ -544,18 +547,17 @@ static void cyl_shade_row(int     idx, s8or32 *scanbuf, double *sol, u_char *rsl
 }
 
 
-void render(int (*rowfunc)(u_char *))
+static void render(XEarthFrame *frame)
 {
   int     i, i_lim;
   s8or32 *scanbuf;
   u_char *row;
   double *inv_x;
-  double  sol[3];
+  double  sol[3] = {0};
   double  tmp;
 
   scanbuf = (s8or32 *) malloc((unsigned) (sizeof(s8or32) * wdth));
-  row = (u_char *) malloc((unsigned) wdth*3);
-  assert((scanbuf != NULL) && (row != NULL));
+  if (!scanbuf) fatal("unable to allocate scan row");
 
   inv_x = NULL;
   render_rows_setup();
@@ -587,6 +589,7 @@ void render(int (*rowfunc)(u_char *))
   i_lim = hght;
   for (i=0; i<i_lim; i++)
   {
+    row = frame->pixels + (size_t) i * frame->stride;
     render_next_row(scanbuf, i);
 
     if (!do_shade)
@@ -598,11 +601,9 @@ void render(int (*rowfunc)(u_char *))
     else /* (proj_type == ProjTypeCylindrical) */
       cyl_shade_row(i, scanbuf, sol, row);
 
-    rowfunc(row);
   }
 
   free(scanbuf);
-  free(row);
 
   if (inv_x != NULL) free(inv_x);
 }
@@ -746,5 +747,45 @@ static void new_grid_dot(double *cs_lat, double *cs_lon)
     new->x    = x;
     new->y    = y;
     new->type = DotTypeGrid;
+  }
+}
+
+void xearth_frame_free(XEarthFrame *frame)
+{
+  free(frame->pixels);
+  *frame = (XEarthFrame){0};
+}
+
+void xearth_frame_render(XEarthFrame *frame, int dither)
+{
+  xearth_frame_free(frame);
+  /* ScanBit and ScanDot store signed short coordinates. */
+  if (wdth < 1 || hght < 1 || wdth > SHRT_MAX || hght > SHRT_MAX ||
+      (size_t) wdth > SIZE_MAX / 3 / (size_t) hght)
+    fatal("frame dimensions out of range");
+  frame->width = wdth;
+  frame->height = hght;
+  frame->stride = (size_t) wdth * 3;
+  frame->pixels = malloc(frame->stride * hght);
+  if (!frame->pixels) fatal("unable to allocate frame");
+  compute_positions();
+  scan_map();
+  do_dots();
+  render(frame);
+
+  if (dither)
+  {
+    u16or32 *indices = malloc(sizeof(*indices) * wdth);
+    if (!indices) fatal("unable to allocate dither row");
+    dither_setup(num_colors);
+    for (int y = 0; y < hght; ++y)
+    {
+      unsigned char *row = frame->pixels + (size_t) y * frame->stride;
+      dither_row(row, indices);
+      for (int x = 0; x < wdth; ++x)
+        memcpy(row + 3*x, dither_colormap + 3*indices[x], 3);
+    }
+    dither_cleanup();
+    free(indices);
   }
 }

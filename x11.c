@@ -44,6 +44,8 @@
  */
 
 #include "xearth.h"
+#include "frame.h"
+#include "overlay.h"
 #include <X11/Xlib.h>
 #include <X11/Intrinsic.h>
 #include <X11/Xatom.h>
@@ -62,8 +64,6 @@
 #define MONO_32  (5)
 #define COLOR_32 (6)
 
-#define LABEL_LEFT_FLUSH (1<<0)
-#define LABEL_TOP_FLUSH  (1<<1)
 
 static void         init_x_general (int, char *[]);
 static void         process_opts (void);
@@ -90,10 +90,6 @@ static void         pack_24 (u16or32 *, Pixel *, u_char *);
 static void         pack_32 (u16or32 *, Pixel *, u_char *);
 static int          x11_row (u_char *);
 static void         x11_cleanup (void);
-static void         draw_label (Display *);
-static void         mark_location (Display *, MarkerInfo *);
-static void         draw_outlined_string (Display *, Pixmap, Pixel, Pixel,
-                      int, int, char *, int);
 static Window       GetVRoot (Display *);
 static void         updateProperty (Display *, Window, const char *, Atom,
                       int, int, int);
@@ -110,9 +106,6 @@ static Pixmap   work_pix;
 static Pixmap   disp_pix;
 static int    (*orig_error_handler) (Display *, XErrorEvent *);
 
-#ifdef DEBUG
-static int frame = 0;
-#endif /* DEBUG */
 
 char        *progclass;
 Widget       app_shell;
@@ -327,7 +320,12 @@ static void process_opts(void)
   do_grid         = get_boolean_resource("grid", "Grid");
   grid_big        = get_integer_resource("grid1", "Grid1");
   grid_small      = get_integer_resource("grid2", "Grid2");
-  fixed_time      = get_integer_resource("time", "Time");
+  char *time = get_string_resource("time", "Time");
+  if (time)
+  {
+    fixed_time = decode_time(time);
+    free(time);
+  }
   xgamma          = get_float_resource("gamma", "Gamma");
   font_name       = get_string_resource("font", "Font");
   mono            = get_boolean_resource("mono", "Mono");
@@ -536,21 +534,12 @@ void x11_output(void)
 {
   while (1)
   {
-    compute_positions();
-
-    /* if we were really clever, we'd only
-     * do this if the position has changed
-     */
-    scan_map();
-    do_dots();
-
-    /* for now, go ahead and reload the marker info every time
-     * we redraw, but maybe change this in the future?
-     */
-    load_marker_info(markerfile);
-
+    XEarthFrame frame = {0};
+    xearth_frame_render(&frame, 0);
     x11_setup();
-    render(x11_row);
+    for (int y = 0; y < frame.height; ++y)
+      x11_row(frame.pixels + (size_t)y * frame.stride);
+    xearth_frame_free(&frame);
     x11_cleanup();
 
     if (do_once)
@@ -1154,28 +1143,44 @@ static int x11_row(u_char *row)
 }
 
 
+static TextBounds x11_measure(void *context, const char *text)
+{
+  (void)context;
+  int direction, ascent, descent;
+  XCharStruct extents;
+  XTextExtents(font, text, (int)strlen(text), &direction, &ascent, &descent, &extents);
+  return (TextBounds){extents.lbearing, extents.rbearing, extents.ascent, extents.descent};
+}
+
+static Pixel x11_ink(OverlayInk ink)
+{
+  return ink == OVERLAY_BLACK ? black : ink == OVERLAY_WHITE ? white : hlight;
+}
+
+static void x11_text(void *context, OverlayInk ink, int x, int y, const char *text)
+{
+  Display *dpy = context;
+  XSetForeground(dpy, gc, x11_ink(ink));
+  XDrawString(dpy, work_pix, gc, x, y, text, (int)strlen(text));
+}
+
+static void x11_ring(void *context, OverlayInk ink, int x, int y, int radius)
+{
+  Display *dpy = context;
+  XSetForeground(dpy, gc, x11_ink(ink));
+  XDrawArc(dpy, work_pix, gc, x-radius, y-radius, 2*radius, 2*radius, 0, 360*64);
+}
+
 static void x11_cleanup(void)
 {
-  MarkerInfo *minfo;
-  Display    *dpy;
-  Pixmap      tmp;
-
+  Display *dpy = dsply;
+  Pixmap tmp;
+  OverlayPainter painter = { dpy, font->ascent, font->descent,
+                             x11_measure, x11_text, x11_ring };
   XDestroyImage(xim);
   free(dith);
-
-  dpy = dsply;
-
-  if (do_markers)
-  {
-    minfo = marker_info;
-    while (minfo->label != NULL)
-    {
-      mark_location(dpy, minfo);
-      minfo += 1;
-    }
-  }
-
-  if (do_label) draw_label(dpy);
+  xearth_overlays(&painter, label_xvalue, label_yvalue, label_orient);
+  XSetForeground(dpy, gc, white);
 
   XSetWindowBackgroundPixmap(dpy, xearth_window, work_pix);
   XClearWindow(dpy, xearth_window);
@@ -1187,185 +1192,6 @@ static void x11_cleanup(void)
     work_pix = disp_pix;
     disp_pix = tmp;
   }
-}
-
-
-static void draw_label(Display *dpy)
-{
-  int         dy;
-  int         x, y;
-  int         len;
-  int         direction;
-  int         ascent;
-  int         descent;
-  char        buf[128];
-  XCharStruct extents;
-
-  dy = font->ascent + font->descent + 1;
-
-  if (label_orient & LABEL_TOP_FLUSH)
-  {
-    y = label_yvalue + font->ascent;
-  }
-  else
-  {
-    y = (hght + label_yvalue) - font->descent;
-#ifdef DEBUG
-    y -= 3 * dy;                /* 4 lines of text */
-#else
-    y -= 2 * dy;                /* 3 lines of text */
-#endif
-  }
-
-#ifdef DEBUG
-  frame += 1;
-  sprintf(buf, "frame %d", frame);
-  len = strlen(buf);
-  XTextExtents(font, buf, len, &direction, &ascent, &descent, &extents);
-  if (label_orient & LABEL_LEFT_FLUSH)
-    x = label_xvalue - extents.lbearing;
-  else
-    x = (wdth + label_xvalue) - extents.rbearing;
-  draw_outlined_string(dpy, work_pix, white, black, x, y, buf, len);
-  y += dy;
-#endif /* DEBUG */
-
-  strftime(buf, sizeof(buf), "%d %b %y %H:%M %Z", localtime(&current_time));
-  len = strlen(buf);
-  XTextExtents(font, buf, len, &direction, &ascent, &descent, &extents);
-  if (label_orient & LABEL_LEFT_FLUSH)
-    x = label_xvalue - extents.lbearing;
-  else
-    x = (wdth + label_xvalue) - extents.rbearing;
-  draw_outlined_string(dpy, work_pix, white, black, x, y, buf, len);
-  y += dy;
-
-  sprintf(buf, "view %.1f %c %.1f %c",
-          fabs(view_lat), ((view_lat < 0) ? 'S' : 'N'),
-          fabs(view_lon), ((view_lon < 0) ? 'W' : 'E'));
-  len = strlen(buf);
-  XTextExtents(font, buf, len, &direction, &ascent, &descent, &extents);
-  if (label_orient & LABEL_LEFT_FLUSH)
-    x = label_xvalue - extents.lbearing;
-  else
-    x = (wdth + label_xvalue) - extents.rbearing;
-  draw_outlined_string(dpy, work_pix, white, black, x, y, buf, len);
-  y += dy;
-
-  sprintf(buf, "sun %.1f %c %.1f %c",
-          fabs(sun_lat), ((sun_lat < 0) ? 'S' : 'N'),
-          fabs(sun_lon), ((sun_lon < 0) ? 'W' : 'E'));
-  len = strlen(buf);
-  XTextExtents(font, buf, len, &direction, &ascent, &descent, &extents);
-  if (label_orient & LABEL_LEFT_FLUSH)
-    x = label_xvalue - extents.lbearing;
-  else
-    x = (wdth + label_xvalue) - extents.rbearing;
-  draw_outlined_string(dpy, work_pix, white, black, x, y, buf, len);
-  y += dy;
-}
-
-
-static void mark_location(Display    *dpy, MarkerInfo *info)
-{
-  int         x, y;
-  int         len;
-  double      lat, lon;
-  double      pos[3];
-  char       *text;
-  int         direction;
-  int         ascent;
-  int         descent;
-  XCharStruct extents;
-
-  lat = info->lat * (M_PI/180);
-  lon = info->lon * (M_PI/180);
-
-  pos[0] = sin(lon) * cos(lat);
-  pos[1] = sin(lat);
-  pos[2] = cos(lon) * cos(lat);
-
-  XFORM_ROTATE(pos, view_pos_info);
-
-  if (proj_type == ProjTypeOrthographic)
-  {
-    /* if the marker isn't visible, return immediately
-     */
-    if (pos[2] <= 0) return;
-  }
-  else if (proj_type == ProjTypeMercator)
-  {
-    /* apply mercator projection
-     */
-    pos[0] = MERCATOR_X(pos[0], pos[2]);
-    pos[1] = MERCATOR_Y(pos[1]);
-  }
-  else /* (proj_type == ProjTypeCylindrical) */
-  {
-    /* apply cylindrical projection
-     */
-    pos[0] = CYLINDRICAL_X(pos[0], pos[2]);
-    pos[1] = CYLINDRICAL_Y(pos[1]);
-  }
-
-  x = XPROJECT(pos[0]);
-  y = YPROJECT(pos[1]);
-
-  XSetForeground(dpy, gc, black);
-  XDrawArc(dpy, work_pix, gc, x-3, y-3, 6, 6, 0, 360*64);
-  XDrawArc(dpy, work_pix, gc, x-1, y-1, 2, 2, 0, 360*64);
-  XSetForeground(dpy, gc, hlight);
-  XDrawArc(dpy, work_pix, gc, x-2, y-2, 4, 4, 0, 360*64);
-
-  text = info->label;
-  if (text != NULL)
-  {
-    len = strlen(text);
-    XTextExtents(font, text, len, &direction, &ascent, &descent, &extents);
-
-    switch (info->align)
-    {
-    case MarkerAlignLeft:
-      x -= (extents.rbearing + 4);
-      y += (font->ascent + font->descent) / 3;
-      break;
-
-    case MarkerAlignRight:
-    case MarkerAlignDefault:
-      x += (extents.lbearing + 3);
-      y += (font->ascent + font->descent) / 3;
-      break;
-
-    case MarkerAlignAbove:
-      x -= (extents.rbearing - extents.lbearing) / 2;
-      y -= (extents.descent + 4);
-      break;
-
-    case MarkerAlignBelow:
-      x -= (extents.rbearing - extents.lbearing) / 2;
-      y += (extents.ascent + 5);
-      break;
-
-    default:
-      assert(0);
-    }
-
-    draw_outlined_string(dpy, work_pix, hlight, black, x, y, text, len);
-  }
-
-  XSetForeground(dpy, gc, white);
-}
-
-
-static void draw_outlined_string(Display *dpy, Pixmap   pix, Pixel    fg, Pixel    bg, int      x, int      y, char    *text, int      len)
-{
-  XSetForeground(dpy, gc, bg);
-  XDrawString(dpy, pix, gc, x+1, y, text, len);
-  XDrawString(dpy, pix, gc, x-1, y, text, len);
-  XDrawString(dpy, pix, gc, x, y+1, text, len);
-  XDrawString(dpy, pix, gc, x, y-1, text, len);
-  XSetForeground(dpy, gc, fg);
-  XDrawString(dpy, pix, gc, x, y, text, len);
 }
 
 

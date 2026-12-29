@@ -44,6 +44,7 @@
  */
 
 #include "xearth.h"
+#include "frame.h"
 #include "giflib.h"
 #include "kljcpyrt.h"
 
@@ -56,11 +57,12 @@ static u16or32 *dith;
 
 void gif_output(void)
 {
-  compute_positions();
-  scan_map();
-  do_dots();
+  XEarthFrame frame = {0};
+  xearth_frame_render(&frame, 0);
   gif_setup(stdout);
-  render(gif_row);
+  for (int y = 0; y < frame.height; ++y)
+    gif_row(frame.pixels + (size_t)y * frame.stride);
+  xearth_frame_free(&frame);
   gif_cleanup();
 }
 

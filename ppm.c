@@ -44,6 +44,7 @@
  */
 
 #include "xearth.h"
+#include "frame.h"
 #include "kljcpyrt.h"
 
 static void ppm_setup (FILE *);
@@ -55,11 +56,12 @@ static unsigned bytes_per_row;
 
 void ppm_output(void)
 {
-  compute_positions();
-  scan_map();
-  do_dots();
+  XEarthFrame frame = {0};
+  xearth_frame_render(&frame, 0);
   ppm_setup(stdout);
-  render(ppm_row);
+  for (int y = 0; y < frame.height; ++y)
+    ppm_row(frame.pixels + (size_t)y * frame.stride);
+  xearth_frame_free(&frame);
 }
 
 

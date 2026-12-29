@@ -50,7 +50,7 @@
 #define MaxLineLen  (1024)
 
 static void        builtin_marker_info (void);
-static void        user_marker_info (char *);
+static void        user_marker_info (const char *);
 static void        process_line (char *, const char *, int);
 static const char *decode_marker_info (int, char **);
 static const char *decode_extra_marker_info (int, char **, MarkerInfo *);
@@ -149,9 +149,9 @@ static const char *builtin_marker_data[] =
 };
 
 
-void load_marker_info(char *fname)
+void load_marker_info(const char *fname)
 {
-  int         i;
+  unsigned    i;
   MarkerInfo *new;
 
   if (info == NULL)
@@ -203,7 +203,7 @@ static void builtin_marker_info(void)
 }
 
 
-static void user_marker_info(char *fname)
+static void user_marker_info(const char *fname)
 {
   int         idx;
   char       *buf;
@@ -291,11 +291,9 @@ static const char *decode_marker_info(int    tokc, char **tokv)
   {
     /* decode first three tokens
      */
-    sscanf(tokv[0], "%lf", &lat);
-    sscanf(tokv[1], "%lf", &lon);
-    label = (char *) malloc(strlen(tokv[2]) + 1);
-    assert(label != NULL);
-    strcpy(label, tokv[2]);
+    if (sscanf(tokv[0], "%lf", &lat) != 1 ||
+        sscanf(tokv[1], "%lf", &lon) != 1 || !isfinite(lat) || !isfinite(lon))
+      return "invalid latitude or longitude";
 
     if ((lat > 90) || (lat < -90))
     {
@@ -307,6 +305,9 @@ static const char *decode_marker_info(int    tokc, char **tokv)
     }
     else
     {
+      label = malloc(strlen(tokv[2]) + 1);
+      if (!label) fatal("unable to allocate marker label");
+      strcpy(label, tokv[2]);
       new = (MarkerInfo *) extarr_next(info);
       new->lat   = lat;
       new->lon   = lon;
@@ -434,7 +435,7 @@ static char *get_line(FILE        *ins, char        *buf, int          len, cons
 }
 
 
-void show_marker_info(char *fname)
+void show_marker_info(const char *fname)
 {
   MarkerInfo *minfo;
 

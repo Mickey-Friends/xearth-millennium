@@ -55,6 +55,7 @@
 #include <time.h>
 #include "port.h"
 #include "extarr.h"
+#include "frame.h"
 #include "kljcpyrt.h"
 
 #define VersionString "1.1"
@@ -257,14 +258,14 @@ extern short map_data[];
 
 /* markers.c */
 extern MarkerInfo *marker_info;
-extern void        load_marker_info (char *);
-extern void        show_marker_info (char *);
+extern void        load_marker_info (const char *);
+extern void        show_marker_info (const char *);
 
 /* ppm.c */
 extern void ppm_output (void);
 
-/* render.c */
-extern void render (int (*)(u_char *));
+/* render.c: internal frame primitive, before overlays. */
+extern void xearth_frame_render(XEarthFrame *frame, int dither);
 extern void do_dots (void);
 
 /* resources.c */
@@ -310,10 +311,12 @@ extern int    grid_big;
 extern int    grid_small;
 extern int    do_label;
 extern int    do_markers;
-extern char  *markerfile;
+extern const char *markerfile;
 extern int    wait_time;
 extern double time_warp;
-extern int    fixed_time;
+extern time_t fixed_time;
+extern int    view_pos_type;
+extern int    compute_sun_pos;
 extern int    day;
 extern int    night;
 extern int    terminator;
@@ -325,6 +328,7 @@ extern int    priority;
 extern time_t current_time;
 
 extern void   compute_positions (void);
+extern void   set_defaults (void);
 extern char **tokenize (char *, int *, const char **);
 extern void   decode_proj_type (char *);
 extern void   decode_rotation (char *);
@@ -332,7 +336,7 @@ extern void   decode_viewing_pos (char *);
 extern void   decode_sun_pos (char *);
 extern void   decode_size (char *);
 extern void   decode_shift (char *);
-extern void   xearth_bzero (char *, unsigned);
+extern time_t decode_time(const char *value);
 extern void   version_info (int);
 extern void   usage (const char *) _noreturn;
 extern void   warning (const char *);
