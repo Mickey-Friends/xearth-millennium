@@ -118,19 +118,18 @@
       do (x) -= TWOPI; while ((x) > M_PI);  \
   } while (0)
 
-static double solve_keplers_equation _P((double));
-static double mean_sun _P((double));
-static double sun_ecliptic_longitude _P((time_t));
-static void   ecliptic_to_equatorial _P((double, double, double *, double *));
-static double julian_date _P((int, int, int));
-static double GST _P((time_t));
+static double solve_keplers_equation (double);
+static double mean_sun (double);
+static double sun_ecliptic_longitude (time_t);
+static void   ecliptic_to_equatorial (double, double, double *, double *);
+static double julian_date (int, int, int);
+static double GST (time_t);
 
 /*
  * solve Kepler's equation via Newton's method
  * (after duffett-smith, section 47)
  */
-static double solve_keplers_equation(M)
-     double M;
+static double solve_keplers_equation(double M)
 {
   double E;
   double delta;
@@ -152,8 +151,7 @@ static double solve_keplers_equation(M)
  * be if the earth's orbit were circular instead of ellipictal.
  */
 
-static double mean_sun (D)
-     double D;                  /* days since ephemeris epoch */
+static double mean_sun(double D)
 {
   double N, M;
 
@@ -170,8 +168,7 @@ static double mean_sun (D)
  * compute ecliptic longitude of sun (in radians)
  * (after duffett-smith, section 47)
  */
-static double sun_ecliptic_longitude(ssue)
-     time_t ssue;               /* seconds since unix epoch */
+static double sun_ecliptic_longitude(time_t ssue)
 {
   double D;
   double M_sun, E;
@@ -191,11 +188,7 @@ static double sun_ecliptic_longitude(ssue)
  * convert from ecliptic to equatorial coordinates
  * (after duffett-smith, section 27)
  */
-static void ecliptic_to_equatorial(lambda, beta, alpha, delta)
-     double  lambda;            /* ecliptic longitude       */
-     double  beta;              /* ecliptic latitude        */
-     double *alpha;             /* (return) right ascension */
-     double *delta;             /* (return) declination     */
+static void ecliptic_to_equatorial(double  lambda, double  beta, double *alpha, double *delta)
 {
   double sin_e, cos_e;
 
@@ -212,10 +205,7 @@ static void ecliptic_to_equatorial(lambda, beta, alpha, delta)
  * only valid for dates of 1582 oct 15 or later)
  * (after duffett-smith, section 4)
  */
-static double julian_date(y, m, d)
-     int y;                     /* year (e.g. 19xx)          */
-     int m;                     /* month (jan=1, feb=2, ...) */
-     int d;                     /* day of month              */
+static double julian_date(int y, int m, int d)
 {
   int    A, B, C, D;
   double JD;
@@ -245,8 +235,7 @@ static double julian_date(y, m, d)
  * number of seconds since the unix epoch
  * (after duffett-smith, section 12)
  */
-static double GST(ssue)
-     time_t ssue;               /* seconds since unix epoch */
+static double GST(time_t ssue)
 {
   double     JD;
   double     T, T0;
@@ -278,10 +267,7 @@ static double GST(ssue)
  * epoch), compute position on the earth (lat, lon) such that sun is
  * directly overhead.
  */
-void sun_position(ssue, lat, lon)
-     time_t  ssue;              /* seconds since unix epoch */
-     double *lat;               /* (return) latitude        */
-     double *lon;               /* (return) longitude       */
+void sun_position(time_t  ssue, double *lat, double *lon)
 {
   double lambda;
   double alpha, delta;
@@ -305,10 +291,7 @@ void sun_position(ssue, lat, lon)
  * Based on duffett-smith **2nd ed** section 61; combines some steps
  * into single expressions to reduce the number of extra variables.
  */
-void moon_position(ssue, lat, lon)
-     time_t  ssue;              /* seconds since unix epoch */
-     double *lat;               /* (return) latitude        */
-     double *lon;               /* (return) longitude       */
+void moon_position(time_t  ssue, double *lat, double *lon)
 {
   double lambda, beta;
   double D, L, Ms, Mm, N, Ev, Ae, Ec, alpha, delta;

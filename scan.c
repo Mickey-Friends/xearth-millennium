@@ -59,37 +59,37 @@ typedef struct
   double angle;
 } EdgeXing;
 
-void    scan_map _P((void));
-void    orth_scan_outline _P((void));
-void    orth_scan_curves _P((void));
-double *orth_extract_curve _P((int, short *));
-void    orth_scan_along_curve _P((double *, double *, int));
-void    orth_find_edge_xing _P((double *, double *, double *));
-void    orth_handle_xings _P((void));
-void    orth_scan_arc _P((double, double, double, double, double, double));
-void    merc_scan_outline _P((void));
-void    merc_scan_curves _P((void));
-double *merc_extract_curve _P((int, short *));
-void    merc_scan_along_curve _P((double *, double *, int));
-double  merc_find_edge_xing _P((double *, double *));
-void    merc_handle_xings _P((void));
-void    merc_scan_edge _P((EdgeXing *, EdgeXing *));
-void    cyl_scan_outline _P((void));
-void    cyl_scan_curves _P((void));
-double *cyl_extract_curve _P((int, short *));
-void    cyl_scan_along_curve _P((double *, double *, int));
-double  cyl_find_edge_xing _P((double *, double *));
-void    cyl_handle_xings _P((void));
-void    cyl_scan_edge _P((EdgeXing *, EdgeXing *));
-void    xing_error _P((const char *, int, int, int, EdgeXing *));
-void    scan _P((double, double, double, double));
-void    get_scanbits _P((int));
+void    scan_map (void);
+void    orth_scan_outline (void);
+void    orth_scan_curves (void);
+double *orth_extract_curve (int, short *);
+void    orth_scan_along_curve (double *, double *, int);
+void    orth_find_edge_xing (double *, double *, double *);
+void    orth_handle_xings (void);
+void    orth_scan_arc (double, double, double, double, double, double);
+void    merc_scan_outline (void);
+void    merc_scan_curves (void);
+double *merc_extract_curve (int, short *);
+void    merc_scan_along_curve (double *, double *, int);
+double  merc_find_edge_xing (double *, double *);
+void    merc_handle_xings (void);
+void    merc_scan_edge (EdgeXing *, EdgeXing *);
+void    cyl_scan_outline (void);
+void    cyl_scan_curves (void);
+double *cyl_extract_curve (int, short *);
+void    cyl_scan_along_curve (double *, double *, int);
+double  cyl_find_edge_xing (double *, double *);
+void    cyl_handle_xings (void);
+void    cyl_scan_edge (EdgeXing *, EdgeXing *);
+void    xing_error (const char *, int, int, int, EdgeXing *);
+void    scan (double, double, double, double);
+void    get_scanbits (int);
 
-static int double_comp _P((const void *, const void *));
-static int scanbit_comp _P((const void *, const void *));
-static int orth_edgexing_comp _P((const void *, const void *));
-static int merc_edgexing_comp _P((const void *, const void *));
-static int cyl_edgexing_comp _P((const void *, const void *));
+static int double_comp (const void *, const void *);
+static int scanbit_comp (const void *, const void *);
+static int orth_edgexing_comp (const void *, const void *);
+static int merc_edgexing_comp (const void *, const void *);
+static int cyl_edgexing_comp (const void *, const void *);
 
 ViewPosInfo view_pos_info;
 ProjInfo    proj_info;
@@ -101,9 +101,7 @@ int     min_y, max_y;
 ExtArr *scanbuf;
 
 
-static int double_comp(a, b)
-     const void *a;
-     const void *b;
+static int double_comp(const void *a, const void *b)
 {
   double val_a;
   double val_b;
@@ -123,17 +121,13 @@ static int double_comp(a, b)
 }
 
 
-static int scanbit_comp(a, b)
-     const void *a;
-     const void *b;
+static int scanbit_comp(const void *a, const void *b)
 {
   return (((const ScanBit *) a)->y - ((const ScanBit *) b)->y);
 }
 
 
-static int orth_edgexing_comp(a, b)
-     const void *a;
-     const void *b;
+static int orth_edgexing_comp(const void *a, const void *b)
 {
   double angle_a;
   double angle_b;
@@ -153,9 +147,7 @@ static int orth_edgexing_comp(a, b)
 }
 
 
-static int merc_edgexing_comp(a, b)
-     const void *a;
-     const void *b;
+static int merc_edgexing_comp(const void *a, const void *b)
 {
   double val_a;
   double val_b;
@@ -207,9 +199,7 @@ static int merc_edgexing_comp(a, b)
 }
 
 
-static int cyl_edgexing_comp(a, b)
-     const void *a;
-     const void *b;
+static int cyl_edgexing_comp(const void *a, const void *b)
 {
   double val_a;
   double val_b;
@@ -261,7 +251,7 @@ static int cyl_edgexing_comp(a, b)
 }
 
 
-void scan_map()
+void scan_map(void)
 {
   int          i;
   ViewPosInfo *vpi;
@@ -339,7 +329,7 @@ void scan_map()
 }
 
 
-void orth_scan_outline()
+void orth_scan_outline(void)
 {
   min_y = hght;
   max_y = -1;
@@ -350,7 +340,7 @@ void orth_scan_outline()
 }
 
 
-void orth_scan_curves()
+void orth_scan_curves(void)
 {
   int     i;
   int     cidx;
@@ -395,9 +385,7 @@ void orth_scan_curves()
 }
 
 
-double *orth_extract_curve(npts, data)
-     int    npts;
-     short *data;
+double *orth_extract_curve(int    npts, short *data)
 {
   int     i;
   int     x, y, z;
@@ -434,10 +422,7 @@ double *orth_extract_curve(npts, data)
 }
 
 
-void orth_scan_along_curve(prev, curr, cidx)
-     double *prev;
-     double *curr;
-     int     cidx;
+void orth_scan_along_curve(double *prev, double *curr, int     cidx)
 {
   double    extra[3];
   EdgeXing *xing;
@@ -479,10 +464,7 @@ void orth_scan_along_curve(prev, curr, cidx)
 }
 
 
-void orth_find_edge_xing(prev, curr, rslt)
-     double *prev;
-     double *curr;
-     double *rslt;
+void orth_find_edge_xing(double *prev, double *curr, double *rslt)
 {
   double tmp;
   double r0, r1;
@@ -498,7 +480,7 @@ void orth_find_edge_xing(prev, curr, rslt)
 }
 
 
-void orth_handle_xings()
+void orth_handle_xings(void)
 {
   int       i;
   int       nxings;
@@ -558,9 +540,7 @@ void orth_handle_xings()
 }
 
 
-void orth_scan_arc(x_0, y_0, a_0, x_1, y_1, a_1)
-     double x_0, y_0, a_0;
-     double x_1, y_1, a_1;
+void orth_scan_arc(double x_0, double y_0, double a_0, double x_1, double y_1, double a_1)
 {
   int    i;
   int    lo, hi;
@@ -614,7 +594,7 @@ void orth_scan_arc(x_0, y_0, a_0, x_1, y_1, a_1)
 }
 
 
-void merc_scan_outline()
+void merc_scan_outline(void)
 {
   double left, right;
   double top, bottom;
@@ -636,7 +616,7 @@ void merc_scan_outline()
 }
 
 
-void merc_scan_curves()
+void merc_scan_curves(void)
 {
   int     i;
   int     cidx;
@@ -681,9 +661,7 @@ void merc_scan_curves()
 }
 
 
-double *merc_extract_curve(npts, data)
-     int    npts;
-     short *data;
+double *merc_extract_curve(int    npts, short *data)
 {
   int     i;
   int     x, y, z;
@@ -725,10 +703,7 @@ double *merc_extract_curve(npts, data)
 }
 
 
-void merc_scan_along_curve(prev, curr, cidx)
-     double *prev;
-     double *curr;
-     int     cidx;
+void merc_scan_along_curve(double *prev, double *curr, int     cidx)
 {
   double    px, py;
   double    cx, cy;
@@ -834,9 +809,7 @@ void merc_scan_along_curve(prev, curr, cidx)
 }
 
 
-double merc_find_edge_xing(prev, curr)
-     double *prev;
-     double *curr;
+double merc_find_edge_xing(double *prev, double *curr)
 {
   double ratio;
   double scale;
@@ -864,7 +837,7 @@ double merc_find_edge_xing(prev, curr)
 }
 
 
-void merc_handle_xings()
+void merc_handle_xings(void)
 {
   int       i;
   int       nxings;
@@ -921,9 +894,7 @@ void merc_handle_xings()
 }
 
 
-void merc_scan_edge(from, to)
-     EdgeXing *from;
-     EdgeXing *to;
+void merc_scan_edge(EdgeXing *from, EdgeXing *to)
 {
   int    s0, s1, s_new;
   double x_0, x_1, x_new;
@@ -983,7 +954,7 @@ void merc_scan_edge(from, to)
 }
 
 
-void cyl_scan_outline()
+void cyl_scan_outline(void)
 {
   double left, right;
   double top, bottom;
@@ -1005,7 +976,7 @@ void cyl_scan_outline()
 }
 
 
-void cyl_scan_curves()
+void cyl_scan_curves(void)
 {
   int     i;
   int     cidx;
@@ -1050,9 +1021,7 @@ void cyl_scan_curves()
 }
 
 
-double *cyl_extract_curve(npts, data)
-     int    npts;
-     short *data;
+double *cyl_extract_curve(int    npts, short *data)
 {
   int     i;
   int     x, y, z;
@@ -1094,10 +1063,7 @@ double *cyl_extract_curve(npts, data)
 }
 
 
-void cyl_scan_along_curve(prev, curr, cidx)
-     double *prev;
-     double *curr;
-     int     cidx;
+void cyl_scan_along_curve(double *prev, double *curr, int     cidx)
 {
   double    px, py;
   double    cx, cy;
@@ -1203,9 +1169,7 @@ void cyl_scan_along_curve(prev, curr, cidx)
 }
 
 
-double cyl_find_edge_xing(prev, curr)
-     double *prev;
-     double *curr;
+double cyl_find_edge_xing(double *prev, double *curr)
 {
   double ratio;
   double scale;
@@ -1233,7 +1197,7 @@ double cyl_find_edge_xing(prev, curr)
 }
 
 
-void cyl_handle_xings()
+void cyl_handle_xings(void)
 {
   int       i;
   int       nxings;
@@ -1290,9 +1254,7 @@ void cyl_handle_xings()
 }
 
 
-void cyl_scan_edge(from, to)
-     EdgeXing *from;
-     EdgeXing *to;
+void cyl_scan_edge(EdgeXing *from, EdgeXing *to)
 {
   int    s0, s1, s_new;
   double x_0, x_1, x_new;
@@ -1352,12 +1314,7 @@ void cyl_scan_edge(from, to)
 }
 
 
-void xing_error(file, line, idx, nxings, xings)
-     const char *file;
-     int         line;
-     int         idx;
-     int         nxings;
-     EdgeXing   *xings;
+void xing_error(const char *file, int         line, int         idx, int         nxings, EdgeXing   *xings)
 {
   fflush(stdout);
   fprintf(stderr, "xearth %s: incorrect edgexing sequence (%s:%d)\n",
@@ -1369,9 +1326,7 @@ void xing_error(file, line, idx, nxings, xings)
 }
 
 
-void scan(x_0, y_0, x_1, y_1)
-     double x_0, y_0;
-     double x_1, y_1;
+void scan(double x_0, double y_0, double x_1, double y_1)
 {
   int    i;
   int    lo_y, hi_y;
@@ -1415,8 +1370,7 @@ void scan(x_0, y_0, x_1, y_1)
 }
 
 
-void get_scanbits(val)
-     int val;
+void get_scanbits(int val)
 {
   int      i, j;
   int      lo_x, hi_x;

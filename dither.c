@@ -46,10 +46,10 @@
 #include "xearth.h"
 #include "kljcpyrt.h"
 
-static void dither_row_ltor _P((u_char *, u16or32 *));
-static void dither_row_rtol _P((u_char *, u16or32 *));
-static void mono_dither_row_ltor _P((u16or32 *));
-static void mono_dither_row_rtol _P((u16or32 *));
+static void dither_row_ltor (u_char *, u16or32 *);
+static void dither_row_rtol (u_char *, u16or32 *);
+static void mono_dither_row_ltor (u16or32 *);
+static void mono_dither_row_rtol (u16or32 *);
 
 static u_char  *level;
 static u_short  grn_idx[256];
@@ -62,8 +62,7 @@ int     dither_ncolors;
 u_char *dither_colormap;
 
 
-void dither_setup(ncolors)
-     int ncolors;
+void dither_setup(int ncolors)
 {
   int      i;
   int      val;
@@ -133,9 +132,7 @@ void dither_setup(ncolors)
 }
 
 
-void dither_row(row, rslt)
-     u_char  *row;
-     u16or32 *rslt;
+void dither_row(u_char  *row, u16or32 *rslt)
 {
   if (even_row)
     dither_row_ltor(row, rslt);
@@ -146,7 +143,7 @@ void dither_row(row, rslt)
 }
 
 
-void dither_cleanup()
+void dither_cleanup(void)
 {
   free(curr-2);
   free(next-2);
@@ -155,9 +152,7 @@ void dither_cleanup()
 }
 
 
-static void dither_row_ltor(row, rslt)
-     u_char  *row;
-     u16or32 *rslt;
+static void dither_row_ltor(u_char  *row, u16or32 *rslt)
 {
   int      i, i_lim;
   int      grn, g_tmp;
@@ -263,9 +258,7 @@ static void dither_row_ltor(row, rslt)
 }
 
 
-static void dither_row_rtol(row, rslt)
-     u_char  *row;
-     u16or32 *rslt;
+static void dither_row_rtol(u_char  *row, u16or32 *rslt)
 {
   int      i;
   int      grn, g_tmp;
@@ -368,7 +361,7 @@ static void dither_row_rtol(row, rslt)
 }
 
 
-void mono_dither_setup()
+void mono_dither_setup(void)
 {
   int      i;
   unsigned nbytes;
@@ -390,9 +383,7 @@ void mono_dither_setup()
 }
 
 
-void mono_dither_row(row, rslt)
-     u_char  *row;
-     u16or32 *rslt;
+void mono_dither_row(u_char  *row, u16or32 *rslt)
 {
   int i, i_lim;
 
@@ -417,15 +408,14 @@ void mono_dither_row(row, rslt)
 }
 
 
-void mono_dither_cleanup()
+void mono_dither_cleanup(void)
 {
   free(curr-1);
   free(next-1);
 }
 
 
-static void mono_dither_row_ltor(row)
-     u16or32 *row;
+static void mono_dither_row_ltor(u16or32 *row)
 {
   int      i, i_lim;
   int      val, tmp;
@@ -500,8 +490,7 @@ static void mono_dither_row_ltor(row)
 }
 
 
-static void mono_dither_row_rtol(row)
-     u16or32 *row;
+static void mono_dither_row_rtol(u16or32 *row)
 {
   int      i;
   int      val, tmp;

@@ -45,7 +45,8 @@
 
 #include "xearth.h"
 #include "kljcpyrt.h"
-extern int errno;
+#include <errno.h>
+#include <unistd.h>
 
 #ifndef NO_SETPRIORITY
 /* apparently some systems (possibly mt.xinu 4.3bsd?) may need
@@ -65,16 +66,16 @@ extern int errno;
 #define IsTokenDelim(x)  (((x)==' ')||((x)=='\t')||((x)==',')||((x)=='/'))
 #define NotTokenDelim(x) (!IsTokenDelim(x))
 
-int  main _P((int, char *[]));
-void set_priority _P((int));
-void output _P((void));
-void test_mode _P((void));
-void sun_relative_position _P((double *, double *));
-void simple_orbit _P((time_t, double *, double *));
-void pick_random_position _P((double *, double *));
-void set_defaults _P((void));
-int  using_x _P((int, char *[]));
-void command_line _P((int, char *[]));
+int  main (int, char *[]);
+void set_priority (int);
+void output (void);
+void test_mode (void);
+void sun_relative_position (double *, double *);
+void simple_orbit (time_t, double *, double *);
+void pick_random_position (double *, double *);
+void set_defaults (void);
+int  using_x (int, char *[]);
+void command_line (int, char *[]);
 
 char    *progname;              /* program name                */
 int      proj_type;             /* projection type             */
@@ -123,14 +124,18 @@ time_t current_time;
 char   errmsgbuf[1024];         /* for formatting warning/error msgs */
 
 
-int main(argc, argv)
-     int   argc;
-     char *argv[];
+int main(int   argc, char *argv[])
 {
   set_defaults();
 
   if (using_x(argc, argv))
+  {
+#ifdef XEARTH_X11
     command_line_x(argc, argv);
+#else
+    command_line(argc, argv);
+#endif
+  }
   else
     command_line(argc, argv);
 
@@ -150,8 +155,7 @@ int main(argc, argv)
 /* setpriority()-like functionality for System V
  * derivates that only provide nice()
  */
-void set_priority(new)
-     int new;
+void set_priority(int new)
 {
   int old;
 
@@ -180,8 +184,7 @@ void set_priority(new)
 /* for systems that provide setpriority(),
  * set_priority() is just a wrapper
  */
-void set_priority(new)
-     int new;
+void set_priority(int new)
 {
   if ((setpriority(PRIO_PROCESS, getpid(), new) == -1))
   {
@@ -193,7 +196,7 @@ void set_priority(new)
 #endif /* NO_SETPRIORITY */
 
 
-void output()
+void output(void)
 {
   switch (output_mode)
   {
@@ -206,8 +209,12 @@ void output()
     break;
 
   case ModeX:
+#ifdef XEARTH_X11
     if ((!do_fork) || (fork() == 0))
       x11_output();
+#else
+    fatal("built without X11; select -png, -ppm, or -gif");
+#endif
     break;
 
   case ModeTest:
@@ -220,12 +227,12 @@ void output()
 }
 
 
-void test_mode()
+void test_mode(void)
 {
 }
 
 
-void compute_positions()
+void compute_positions(void)
 {
   /* determine "current" time
    */
@@ -276,9 +283,7 @@ void compute_positions()
 }
 
 
-void sun_relative_position(lat_ret, lon_ret)
-     double *lat_ret;           /* (return) latitude  */
-     double *lon_ret;           /* (return) longitude */
+void sun_relative_position(double *lat_ret, double *lon_ret)
 {
   double lat, lon;
 
@@ -318,10 +323,7 @@ void sun_relative_position(lat_ret, lon_ret)
 }
 
 
-void simple_orbit(ssue, lat, lon)
-     time_t  ssue;              /* seconds since unix epoch */
-     double *lat;               /* (return) latitude        */
-     double *lon;               /* (return) longitude       */
+void simple_orbit(time_t  ssue, double *lat, double *lon)
 {
   double x, y, z;
   double a, c, s;
@@ -372,9 +374,7 @@ void simple_orbit(ssue, lat, lon)
 
 /* pick a position (lat, lon) at random
  */
-void pick_random_position(lat_ret, lon_ret)
-     double *lat_ret;           /* (return) latitude  */
-     double *lon_ret;           /* (return) longitude */
+void pick_random_position(double *lat_ret, double *lon_ret)
 {
   int    i;
   double pos[3];
@@ -413,9 +413,7 @@ void pick_random_position(lat_ret, lon_ret)
  * using X or not (if "-ppm", "-gif", or "-test" is found, we're not
  * using X, otherwise we are).
  */
-int using_x(argc, argv)
-     int   argc;
-     char *argv[];
+int using_x(int   argc, char *argv[])
 {
   int i;
 
@@ -439,7 +437,7 @@ int using_x(argc, argv)
  * arguments are handled), regardless of what output mode (x, ppm,
  * gif) is being used.
  */
-void set_defaults()
+void set_defaults(void)
 {
   output_mode      = ModeX;
   proj_type        = ProjTypeOrthographic;
@@ -480,9 +478,7 @@ void set_defaults()
 /* procedure for interpreting command line arguments when we're not
  * using X; command_line_x() is used when we are.
  */
-void command_line(argc, argv)
-     int   argc;
-     char *argv[];
+void command_line(int   argc, char *argv[])
 {
   int i;
 
@@ -788,10 +784,7 @@ void command_line(argc, argv)
 /* if efficiency really mattered here (which it doesn't), this code
  * could definitely be made quite a bit more efficient.
  */
-char **tokenize(s, argc_ret, msg)
-     char        *s;
-     int         *argc_ret;
-     const char **msg;
+char **tokenize(char        *s, int         *argc_ret, const char **msg)
 {
   int    lim;
   int    argc;
@@ -887,8 +880,7 @@ char **tokenize(s, argc_ret, msg)
  *  mercator     - mercator projection (short form: merc)
  *  cylindrical  - cylindrical projection (short form: cyl)
  */
-void decode_proj_type(s)
-     char *s;
+void decode_proj_type(char *s)
 {
   if ((strcmp(s, "orthographic") == 0) || (strcmp(s, "orth") == 0))
   {
@@ -926,8 +918,7 @@ void decode_proj_type(s)
  *
  * fields can be separated with either spaces, commas, or slashes.
  */
-void decode_viewing_pos(s)
-     char *s;
+void decode_viewing_pos(char *s)
 {
   int         argc;
   char      **argv;
@@ -1021,8 +1012,7 @@ void decode_viewing_pos(s)
  *  <angle>  - in degrees
  *  galactic - galactic north
  */
-void decode_rotation(s)
-     char *s;
+void decode_rotation(char *s)
 {
   int  argc;
   char **argv;
@@ -1058,8 +1048,7 @@ void decode_rotation(s)
  *
  * fields can be separated with either spaces, commas, or slashes.
  */
-void decode_sun_pos(s)
-     char *s;
+void decode_sun_pos(char *s)
 {
   int         argc;
   char      **argv;
@@ -1095,8 +1084,7 @@ void decode_sun_pos(s)
  *
  * fields can be separated with either spaces, commas, or slashes.
  */
-void decode_size(s)
-     char *s;
+void decode_size(char *s)
 {
   int         argc;
   char      **argv;
@@ -1130,8 +1118,7 @@ void decode_size(s)
  *
  * fields can be separated with either spaces, commas, or slashes.
  */
-void decode_shift(s)
-     char *s;
+void decode_shift(char *s)
 {
   int         argc;
   char      **argv;
@@ -1154,9 +1141,7 @@ void decode_shift(s)
 }
 
 
-void xearth_bzero(buf, len)
-     char    *buf;
-     unsigned len;
+void xearth_bzero(char    *buf, unsigned len)
 {
   int *tmp;
 
@@ -1227,8 +1212,7 @@ void xearth_bzero(buf, len)
 }
 
 
-void version_info(flag)
-     int flag;
+void version_info(int flag)
 {
   fflush(stdout);
   fprintf(stderr, "\n");
@@ -1240,8 +1224,7 @@ void version_info(flag)
 }
 
 
-void usage(msg)
-     const char *msg;
+void usage(const char *msg)
 {
   version_info(0);
   if (msg != NULL)
@@ -1264,8 +1247,7 @@ void usage(msg)
 }
 
 
-void warning(msg)
-     const char *msg;
+void warning(const char *msg)
 {
   fflush(stdout);
   fprintf(stderr, "xearth %s: warning - %s\n", VersionString, msg);
@@ -1273,8 +1255,7 @@ void warning(msg)
 }
 
 
-void fatal(msg)
-     const char *msg;
+void fatal(const char *msg)
 {
   fflush(stdout);
   fprintf(stderr, "xearth %s: fatal - %s\n", VersionString, msg);

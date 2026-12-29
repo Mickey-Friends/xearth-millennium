@@ -49,6 +49,7 @@
 #include <X11/Xatom.h>
 #include <X11/Xproto.h>
 #include <signal.h>
+#include <unistd.h>
 #include "kljcpyrt.h"
 
 #define RETAIN_PROP_NAME "_XSETROOT_ID"
@@ -64,41 +65,41 @@
 #define LABEL_LEFT_FLUSH (1<<0)
 #define LABEL_TOP_FLUSH  (1<<1)
 
-static void         init_x_general _P((int, char *[]));
-static void         process_opts _P((void));
-static void         init_x_colors _P((void));
-static void         init_x_pixmaps _P((void));
-static void         init_x_root_window _P((void));
-static void         init_x_separate_window _P((void));
-static void         wakeup _P((int));
-static int          get_bits_per_pixel _P((int));
-static XFontStruct *load_x_font _P((Display *, char *));
-static void         get_proj_type _P((void));
-static void         get_viewing_position _P((void));
-static void         get_sun_position _P((void));
-static void         get_rotation _P((void));
-static void         get_size _P((void));
-static void         get_shift _P((void));
-static void         get_labelpos _P((void));
-static void         get_geometry _P((void));
-static void         x11_setup _P((void));
-static void         pack_mono_1 _P((u16or32 *, u_char *));
-static void         pack_8 _P((u16or32 *, Pixel *, u_char *));
-static void         pack_16 _P((u16or32 *, Pixel *, u_char *));
-static void         pack_24 _P((u16or32 *, Pixel *, u_char *));
-static void         pack_32 _P((u16or32 *, Pixel *, u_char *));
-static int          x11_row _P((u_char *));
-static void         x11_cleanup _P((void));
-static void         draw_label _P((Display *));
-static void         mark_location _P((Display *, MarkerInfo *));
-static void         draw_outlined_string _P((Display *, Pixmap, Pixel, Pixel,
-                      int, int, char *, int));
-static Window       GetVRoot _P((Display *));
-static void         updateProperty _P((Display *, Window, const char *, Atom,
-                      int, int, int));
-static void         preserveResource _P((Display *, Window));
-static void         freePrevious _P((Display *, Window));
-static int          xkill_handler _P((Display *, XErrorEvent *));
+static void         init_x_general (int, char *[]);
+static void         process_opts (void);
+static void         init_x_colors (void);
+static void         init_x_pixmaps (void);
+static void         init_x_root_window (void);
+static void         init_x_separate_window (void);
+static void         wakeup (int);
+static int          get_bits_per_pixel (int);
+static XFontStruct *load_x_font (Display *, char *);
+static void         get_proj_type (void);
+static void         get_viewing_position (void);
+static void         get_sun_position (void);
+static void         get_rotation (void);
+static void         get_size (void);
+static void         get_shift (void);
+static void         get_labelpos (void);
+static void         get_geometry (void);
+static void         x11_setup (void);
+static void         pack_mono_1 (u16or32 *, u_char *);
+static void         pack_8 (u16or32 *, Pixel *, u_char *);
+static void         pack_16 (u16or32 *, Pixel *, u_char *);
+static void         pack_24 (u16or32 *, Pixel *, u_char *);
+static void         pack_32 (u16or32 *, Pixel *, u_char *);
+static int          x11_row (u_char *);
+static void         x11_cleanup (void);
+static void         draw_label (Display *);
+static void         mark_location (Display *, MarkerInfo *);
+static void         draw_outlined_string (Display *, Pixmap, Pixel, Pixel,
+                      int, int, char *, int);
+static Window       GetVRoot (Display *);
+static void         updateProperty (Display *, Window, const char *, Atom,
+                      int, int, int);
+static void         preserveResource (Display *, Window);
+static void         freePrevious (Display *, Window);
+static int          xkill_handler (Display *, XErrorEvent *);
 
 static int      bpp;
 static u16or32 *dith;
@@ -107,7 +108,7 @@ static int      idx;
 static XImage  *xim;
 static Pixmap   work_pix;
 static Pixmap   disp_pix;
-static int    (*orig_error_handler) _P((Display *, XErrorEvent *));
+static int    (*orig_error_handler) (Display *, XErrorEvent *);
 
 #ifdef DEBUG
 static int frame = 0;
@@ -234,9 +235,7 @@ static XrmOptionDescRec options[] =
 };
 
 
-void command_line_x(argc, argv)
-     int   argc;
-     char *argv[];
+void command_line_x(int   argc, char *argv[])
 {
   init_x_general(argc, argv);
   process_opts();
@@ -252,9 +251,7 @@ void command_line_x(argc, argv)
 }
 
 
-static void init_x_general(argc, argv)
-     int   argc;
-     char *argv[];
+static void init_x_general(int   argc, char *argv[])
 {
   progname  = argv[0];
   progclass = "XEarth";
@@ -285,7 +282,7 @@ static void init_x_general(argc, argv)
 }
 
 
-static void process_opts()
+static void process_opts(void)
 {
   if (get_boolean_resource("version", "Version"))
     version_info(1);
@@ -377,7 +374,7 @@ static void process_opts()
 }
 
 
-static void init_x_colors()
+static void init_x_colors(void)
 {
   int     i;
   XColor  xc, junk;
@@ -419,7 +416,7 @@ static void init_x_colors()
 }
 
 
-static void init_x_pixmaps()
+static void init_x_pixmaps(void)
 {
   work_pix = XCreatePixmap(dsply, root, (unsigned) wdth,
                            (unsigned) hght, (unsigned) dpth);
@@ -429,7 +426,7 @@ static void init_x_pixmaps()
 }
 
 
-static void init_x_root_window()
+static void init_x_root_window(void)
 {
   xearth_window = GetVRoot(dsply);
 
@@ -482,7 +479,7 @@ static void init_x_root_window()
 }
 
 
-static void init_x_separate_window()
+static void init_x_separate_window(void)
 {
   XSizeHints *xsh;
   char       *title;
@@ -535,7 +532,7 @@ static void init_x_separate_window()
 }
 
 
-void x11_output()
+void x11_output(void)
 {
   while (1)
   {
@@ -596,8 +593,7 @@ static void wakeup(int junk)
 
 /* determine bits_per_pixel value for pixmaps of specified depth
  */
-static int get_bits_per_pixel(depth)
-     int depth;
+static int get_bits_per_pixel(int depth)
 {
   int                  i;
   int                  cnt;
@@ -625,9 +621,7 @@ static int get_bits_per_pixel(depth)
 }
 
 
-static XFontStruct *load_x_font(dpy, fontname)
-     Display *dpy;
-     char    *fontname;
+static XFontStruct *load_x_font(Display *dpy, char    *fontname)
 {
   XFontStruct *rslt;
 
@@ -651,7 +645,7 @@ static XFontStruct *load_x_font(dpy, fontname)
 
 /* fetch and decode 'proj' resource (projection type)
  */
-static void get_proj_type()
+static void get_proj_type(void)
 {
   char *res;
 
@@ -666,7 +660,7 @@ static void get_proj_type()
 
 /* fetch and decode 'pos' resource (viewing position specifier)
  */
-static void get_viewing_position()
+static void get_viewing_position(void)
 {
   char *res;
 
@@ -681,7 +675,7 @@ static void get_viewing_position()
 
 /* fetch and decode 'sunpos' resource (sun position specifier)
  */
-static void get_sun_position()
+static void get_sun_position(void)
 {
   char *res;
 
@@ -696,7 +690,7 @@ static void get_sun_position()
 
 /* fetch and decode 'rot' resource (rotation specifier)
  */
-static void get_rotation()
+static void get_rotation(void)
 {
   char *res;
 
@@ -711,7 +705,7 @@ static void get_rotation()
 
 /* fetch and decode 'size' resource (size specifier)
  */
-static void get_size()
+static void get_size(void)
 {
   char *res;
 
@@ -726,7 +720,7 @@ static void get_size()
 
 /* fetch and decode 'shift' resource (shift specifier)
  */
-static void get_shift()
+static void get_shift(void)
 {
   char *res;
 
@@ -741,7 +735,7 @@ static void get_shift()
 
 /* fetch and decode 'labelpos' resource (label position)
  */
-static void get_labelpos()
+static void get_labelpos(void)
 {
   char    *res;
   int      mask;
@@ -788,7 +782,7 @@ static void get_labelpos()
  * into root or separate window; if separate window, position of that
  * window) [this is pretty ugly code, but it gets the job done ...]
  */
-static void get_geometry()
+static void get_geometry(void)
 {
   int   check_geom;
   char *res;
@@ -915,7 +909,7 @@ static void get_geometry()
 }
 
 
-static void x11_setup()
+static void x11_setup(void)
 {
   unsigned dith_size;
   unsigned xbuf_size;
@@ -979,9 +973,7 @@ static void x11_setup()
 /* pack pixels into ximage format (assuming bits_per_pixel == 1,
  * bitmap_bit_order == MSBFirst, and byte_order == MSBFirst)
  */
-static void pack_mono_1(src, dst)
-     u16or32 *src;
-     u_char  *dst;
+static void pack_mono_1(u16or32 *src, u_char  *dst)
 {
   int      i, i_lim;
   unsigned val;
@@ -1003,10 +995,7 @@ static void pack_mono_1(src, dst)
 
 /* pack pixels into ximage format (assuming bits_per_pixel == 8)
  */
-static void pack_8(src, map, dst)
-     u16or32 *src;
-     Pixel   *map;
-     u_char  *dst;
+static void pack_8(u16or32 *src, Pixel   *map, u_char  *dst)
 {
   int      i, i_lim;
   unsigned val;
@@ -1022,10 +1011,7 @@ static void pack_8(src, map, dst)
 
 /* pack pixels into ximage format (assuming bits_per_pixel == 16)
  */
-static void pack_16(src, map, dst)
-     u16or32 *src;
-     Pixel   *map;
-     u_char  *dst;
+static void pack_16(u16or32 *src, Pixel   *map, u_char  *dst)
 {
   int      i, i_lim;
   unsigned val;
@@ -1057,10 +1043,7 @@ static void pack_16(src, map, dst)
 
 /* pack pixels into ximage format (assuming bits_per_pixel == 24)
  */
-static void pack_24(src, map, dst)
-     u16or32 *src;
-     Pixel   *map;
-     u_char  *dst;
+static void pack_24(u16or32 *src, Pixel   *map, u_char  *dst)
 {
   int      i, i_lim;
   unsigned val;
@@ -1094,10 +1077,7 @@ static void pack_24(src, map, dst)
 
 /* pack pixels into ximage format (assuming bits_per_pixel == 32)
  */
-static void pack_32(src, map, dst)
-     u16or32 *src;
-     Pixel   *map;
-     u_char  *dst;
+static void pack_32(u16or32 *src, Pixel   *map, u_char  *dst)
 {
   int      i, i_lim;
   unsigned val;
@@ -1131,8 +1111,7 @@ static void pack_32(src, map, dst)
 }
 
 
-static int x11_row(row)
-     u_char *row;
+static int x11_row(u_char *row)
 {
   if (mono)
     mono_dither_row(row, dith);
@@ -1175,7 +1154,7 @@ static int x11_row(row)
 }
 
 
-static void x11_cleanup()
+static void x11_cleanup(void)
 {
   MarkerInfo *minfo;
   Display    *dpy;
@@ -1211,8 +1190,7 @@ static void x11_cleanup()
 }
 
 
-static void draw_label(dpy)
-     Display *dpy;
+static void draw_label(Display *dpy)
 {
   int         dy;
   int         x, y;
@@ -1288,9 +1266,7 @@ static void draw_label(dpy)
 }
 
 
-static void mark_location(dpy, info)
-     Display    *dpy;
-     MarkerInfo *info;
+static void mark_location(Display    *dpy, MarkerInfo *info)
 {
   int         x, y;
   int         len;
@@ -1381,15 +1357,7 @@ static void mark_location(dpy, info)
 }
 
 
-static void draw_outlined_string(dpy, pix, fg, bg, x, y, text, len)
-     Display *dpy;
-     Pixmap   pix;
-     Pixel    fg;
-     Pixel    bg;
-     int      x;
-     int      y;
-     char    *text;
-     int      len;
+static void draw_outlined_string(Display *dpy, Pixmap   pix, Pixel    fg, Pixel    bg, int      x, int      y, char    *text, int      len)
 {
   XSetForeground(dpy, gc, bg);
   XDrawString(dpy, pix, gc, x+1, y, text, len);
@@ -1408,8 +1376,7 @@ static void draw_outlined_string(dpy, pix, fg, bg, x, y, text, len)
  *
  * (taken nearly verbatim from the june 1993 comp.windows.x FAQ, item 148)
  */
-static Window GetVRoot(dpy)
-     Display *dpy;
+static Window GetVRoot(Display *dpy)
 {
   int          i;
   Window       rootReturn, parentReturn, *children;
@@ -1465,14 +1432,7 @@ static Window GetVRoot(dpy)
  * version 0.91.
  */
 
-static void updateProperty(dpy, w, name, type, format, data, nelem)
-     Display    *dpy;
-     Window      w;
-     const char *name;
-     Atom        type;
-     int         format;
-     int         data;
-     int         nelem;
+static void updateProperty(Display    *dpy, Window      w, const char *name, Atom        type, int         format, int         data, int         nelem)
 {
   /* intern the property name */
   Atom atom = XInternAtom(dpy, name, 0);
@@ -1488,9 +1448,7 @@ static void updateProperty(dpy, w, name, type, format, data, nelem)
  * exits.  Puts a property on the default root window containing
  * an XID of the client so that the resources can later be killed.
  */
-static void preserveResource(dpy, w)
-     Display *dpy;
-     Window   w;
+static void preserveResource(Display *dpy, Window   w)
 {
   /* create dummy resource */
   Pixmap pm = XCreatePixmap(dpy, w, 1, 1, 1);
@@ -1506,9 +1464,7 @@ static void preserveResource(dpy, w)
 /* Flushes any resources previously retained by the client,
  * if any exist.
  */
-static void freePrevious(dpy, w)
-     Display *dpy;
-     Window   w;
+static void freePrevious(Display *dpy, Window   w)
 {
   Pixmap       *pm;
   Atom          actual_type;
@@ -1547,9 +1503,7 @@ static void freePrevious(dpy, w)
 }
 
 
-static int xkill_handler(dpy, xev)
-     Display     *dpy;
-     XErrorEvent *xev;
+static int xkill_handler(Display     *dpy, XErrorEvent *xev)
 {
   /* ignore any BadValue errors from the call to XKillClient() in
    * freePrevious(); they should only happen if the client that

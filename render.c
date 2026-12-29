@@ -46,18 +46,18 @@
 #include "xearth.h"
 #include "kljcpyrt.h"
 
-static void new_stars _P((double));
-static void new_grid _P((int, int));
-static void new_grid_dot _P((double *, double *));
-static int dot_comp _P((const void *, const void *));
-static void render_rows_setup _P((void));
-static void render_next_row _P((s8or32 *, int));
-static void no_shade_row _P((s8or32 *, u_char *));
-static void compute_sun_vector _P((double *));
-static void orth_compute_inv_x _P((double *));
-static void orth_shade_row _P((int, s8or32 *, double *, double *, u_char *));
-static void merc_shade_row _P((int, s8or32 *, double *, u_char *));
-static void cyl_shade_row _P((int, s8or32 *, double *, u_char *));
+static void new_stars (double);
+static void new_grid (int, int);
+static void new_grid_dot (double *, double *);
+static int dot_comp (const void *, const void *);
+static void render_rows_setup (void);
+static void render_next_row (s8or32 *, int);
+static void no_shade_row (s8or32 *, u_char *);
+static void compute_sun_vector (double *);
+static void orth_compute_inv_x (double *);
+static void orth_shade_row (int, s8or32 *, double *, double *, u_char *);
+static void merc_shade_row (int, s8or32 *, double *, u_char *);
+static void cyl_shade_row (int, s8or32 *, double *, u_char *);
 
 static int      scanbitcnt;
 static ScanBit *scanbit;
@@ -72,15 +72,13 @@ static int      dotcnt;
 static ScanDot *dot;
 
 
-static int dot_comp(a, b)
-     const void *a;
-     const void *b;
+static int dot_comp(const void *a, const void *b)
 {
   return (((const ScanDot *) a)->y - ((const ScanDot *) b)->y);
 }
 
 
-static void render_rows_setup()
+static void render_rows_setup(void)
 {
   int i;
 
@@ -102,9 +100,7 @@ static void render_rows_setup()
 }
 
 
-static void render_next_row(buf, idx)
-     s8or32 *buf;
-     int     idx;
+static void render_next_row(s8or32 *buf, int     idx)
 {
   int      i, i_lim;
   int      tmp;
@@ -172,9 +168,7 @@ static void render_next_row(buf, idx)
 }
 
 
-static void no_shade_row(scanbuf, rslt)
-     s8or32 *scanbuf;
-     u_char *rslt;
+static void no_shade_row(s8or32 *scanbuf, u_char *rslt)
 {
   int i, i_lim;
 
@@ -220,8 +214,7 @@ static void no_shade_row(scanbuf, rslt)
 }
 
 
-static void compute_sun_vector(rslt)
-     double *rslt;
+static void compute_sun_vector(double *rslt)
 {
   rslt[0] = sin(sun_lon * (M_PI/180)) * cos(sun_lat * (M_PI/180));
   rslt[1] = sin(sun_lat * (M_PI/180));
@@ -231,8 +224,7 @@ static void compute_sun_vector(rslt)
 }
 
 
-static void orth_compute_inv_x(inv_x)
-     double *inv_x;
+static void orth_compute_inv_x(double *inv_x)
 {
   int i, i_lim;
 
@@ -242,12 +234,7 @@ static void orth_compute_inv_x(inv_x)
 }
 
 
-static void orth_shade_row(idx, scanbuf, sol, inv_x, rslt)
-     int     idx;
-     s8or32 *scanbuf;
-     double *sol;
-     double *inv_x;
-     u_char *rslt;
+static void orth_shade_row(int     idx, s8or32 *scanbuf, double *sol, double *inv_x, u_char *rslt)
 {
   int    i, i_lim;
   int    scanbuf_val;
@@ -331,11 +318,7 @@ static void orth_shade_row(idx, scanbuf, sol, inv_x, rslt)
 }
 
 
-static void merc_shade_row(idx, scanbuf, sol, rslt)
-     int     idx;
-     s8or32 *scanbuf;
-     double *sol;
-     u_char *rslt;
+static void merc_shade_row(int     idx, s8or32 *scanbuf, double *sol, u_char *rslt)
 {
   int    i, i_lim;
   int    scanbuf_val;
@@ -448,11 +431,7 @@ static void merc_shade_row(idx, scanbuf, sol, rslt)
 }
 
 
-static void cyl_shade_row(idx, scanbuf, sol, rslt)
-     int     idx;
-     s8or32 *scanbuf;
-     double *sol;
-     u_char *rslt;
+static void cyl_shade_row(int     idx, s8or32 *scanbuf, double *sol, u_char *rslt)
 {
   int    i, i_lim;
   int    scanbuf_val;
@@ -565,8 +544,7 @@ static void cyl_shade_row(idx, scanbuf, sol, rslt)
 }
 
 
-void render(rowfunc)
-     int (*rowfunc) _P((u_char *));
+void render(int (*rowfunc)(u_char *))
 {
   int     i, i_lim;
   s8or32 *scanbuf;
@@ -630,7 +608,7 @@ void render(rowfunc)
 }
 
 
-void do_dots()
+void do_dots(void)
 {
   if (dots == NULL)
     dots = extarr_alloc(sizeof(ScanDot));
@@ -644,8 +622,7 @@ void do_dots()
 }
 
 
-static void new_stars(freq)
-     double freq;
+static void new_stars(double freq)
 {
   int      i;
   int      x, y;
@@ -675,9 +652,7 @@ static void new_stars(freq)
 }
 
 
-static void new_grid(big, small)
-     int big;
-     int small;
+static void new_grid(int big, int small)
 {
   int    i, j;
   int    cnt;
@@ -729,9 +704,7 @@ static void new_grid(big, small)
 }
 
 
-static void new_grid_dot(cs_lat, cs_lon)
-     double *cs_lat;
-     double *cs_lon;
+static void new_grid_dot(double *cs_lat, double *cs_lon)
 {
   int      x, y;
   double   pos[3];

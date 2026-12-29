@@ -47,14 +47,14 @@
 #include "giflib.h"
 #include "kljcpyrt.h"
 
-static void gif_setup _P((FILE *));
-static int  gif_row _P((u_char *));
-static void gif_cleanup _P((void));
+static void gif_setup (FILE *);
+static int  gif_row (u_char *);
+static void gif_cleanup (void);
 
 static u16or32 *dith;
 
 
-void gif_output()
+void gif_output(void)
 {
   compute_positions();
   scan_map();
@@ -65,8 +65,7 @@ void gif_output()
 }
 
 
-static void gif_setup(s)
-     FILE *s;
+static void gif_setup(FILE *s)
 {
   int  i;
   int  rtn;
@@ -94,8 +93,7 @@ static void gif_setup(s)
 }
 
 
-static int gif_row(row)
-     u_char *row;
+static int gif_row(u_char *row)
 {
   int      i, i_lim;
   u16or32 *tmp;
@@ -113,7 +111,7 @@ static int gif_row(row)
 }
 
 
-static void gif_cleanup()
+static void gif_cleanup(void)
 {
   int rtn;
 

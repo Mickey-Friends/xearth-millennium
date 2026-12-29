@@ -49,12 +49,12 @@
 #define BuiltInName "built-in"
 #define MaxLineLen  (1024)
 
-static void        builtin_marker_info _P((void));
-static void        user_marker_info _P((char *));
-static void        process_line _P((char *, const char *, int));
-static const char *decode_marker_info _P((int, char **));
-static const char *decode_extra_marker_info _P((int, char **, MarkerInfo *));
-static char       *get_line _P((FILE *, char *, int, const char **));
+static void        builtin_marker_info (void);
+static void        user_marker_info (char *);
+static void        process_line (char *, const char *, int);
+static const char *decode_marker_info (int, char **);
+static const char *decode_extra_marker_info (int, char **, MarkerInfo *);
+static char       *get_line (FILE *, char *, int, const char **);
 
 MarkerInfo   *marker_info;
 static ExtArr info = NULL;
@@ -149,8 +149,7 @@ static const char *builtin_marker_data[] =
 };
 
 
-void load_marker_info(fname)
-     char *fname;
+void load_marker_info(char *fname)
 {
   int         i;
   MarkerInfo *new;
@@ -184,7 +183,7 @@ void load_marker_info(fname)
 }
 
 
-static void builtin_marker_info()
+static void builtin_marker_info(void)
 {
   int   idx;
   char *buf;
@@ -204,8 +203,7 @@ static void builtin_marker_info()
 }
 
 
-static void user_marker_info(fname)
-     char *fname;
+static void user_marker_info(char *fname)
 {
   int         idx;
   char       *buf;
@@ -242,10 +240,7 @@ static void user_marker_info(fname)
 }
 
 
-static void process_line(buf, fname, idx)
-     char       *buf;
-     const char *fname;
-     int         idx;
+static void process_line(char       *buf, const char *fname, int         idx)
 {
   int         tokc;
   char      **tokv;
@@ -272,9 +267,7 @@ static void process_line(buf, fname, idx)
 
 
 
-static const char *decode_marker_info(tokc, tokv)
-     int    tokc;
-     char **tokv;
+static const char *decode_marker_info(int    tokc, char **tokv)
 {
   double      lat;
   double      lon;
@@ -329,10 +322,7 @@ static const char *decode_marker_info(tokc, tokv)
 }
 
 
-static const char *decode_extra_marker_info(tokc, tokv, inf)
-     int        tokc;
-     char     **tokv;
-     MarkerInfo *inf;
+static const char *decode_extra_marker_info(int        tokc, char     **tokv, MarkerInfo *inf)
 {
   int   i;
   char *key;
@@ -383,11 +373,7 @@ static const char *decode_extra_marker_info(tokc, tokv, inf)
 }
 
 
-static char *get_line(ins, buf, len, msg)
-     FILE        *ins;
-     char        *buf;
-     int          len;
-     const char **msg;
+static char *get_line(FILE        *ins, char        *buf, int          len, const char **msg)
 {
   int   ch;
   char *rslt;
@@ -448,8 +434,7 @@ static char *get_line(ins, buf, len, msg)
 }
 
 
-void show_marker_info(fname)
-     char *fname;
+void show_marker_info(char *fname)
 {
   MarkerInfo *minfo;
 

@@ -123,11 +123,11 @@ extern BYTE gifin_interlace_flag;   /* interlace image format flag */
  * procedures exported by gifout.c
  */
 
-extern int  gifout_open_file _P((FILE *, int, int, int, BYTE [3][256], int));
-extern int  gifout_open_image _P((int, int, int, int));
-extern void gifout_put_pixel _P((int));
-extern void gifout_put_row _P((int *));
-extern int  gifout_close_image _P((void));
-extern int  gifout_close_file _P((void));
+extern int  gifout_open_file (FILE *, int, int, int, BYTE [3][256], int);
+extern int  gifout_open_image (int, int, int, int);
+extern void gifout_put_pixel (int);
+extern void gifout_put_row (int *);
+extern int  gifout_close_image (void);
+extern int  gifout_close_file (void);
 
 #endif

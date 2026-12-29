@@ -46,20 +46,6 @@
 #ifndef _PORT_H_
 #define _PORT_H_
 
-/* Allow prototypes throughout */
-#if __STDC__
-#define _P(x) x
-#else
-#define _P(x) ()
-#endif
-
-/* Allow use of "const" */
-#if !defined(__GNUC__)
-#ifndef const
-#define const
-#endif
-#endif
-
 /* Allow use of GNU's __attribute__((noreturn)) */
 #if __GNUC__ > 1
 #define _noreturn __attribute__((noreturn))

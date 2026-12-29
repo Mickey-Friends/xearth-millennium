@@ -46,6 +46,7 @@
 #include <stdio.h>
 #include "port.h"
 #include "gifint.h"
+#include <stdlib.h>
 #include "kljcpyrt.h"
 
 
@@ -87,14 +88,14 @@
  **
  ****/
 
-static int  cmap_bits _P((int));
-static int  root_bits _P((int));
-static void put_clr_code _P((void));
-static void write_data_block _P((int, BYTE *, FILE *));
-static void reset_string_out _P((void));
-static void add_string_out _P((int, int));
-static int  find_string_out _P((int, int));
-static void gifout_fatal _P((const char *)) _noreturn;
+static int  cmap_bits (int);
+static int  root_bits (int);
+static void put_clr_code (void);
+static void write_data_block (int, BYTE *, FILE *);
+static void reset_string_out (void);
+static void add_string_out (int, int);
+static int  find_string_out (int, int);
+static void gifout_fatal (const char *) _noreturn;
 
 
 static BYTE file_open  = 0;     /* status flags */
@@ -136,13 +137,7 @@ static int next[STAB_SIZE];
 /*
  * open a GIF file for writing on stream s
  */
-int gifout_open_file(s, w, h, sz, cmap, bg)
-     FILE *s;
-     int   w;                   /* raster width (in pixels) */
-     int   h;                   /* raster height (in pixels) */
-     int   sz;                  /* number of colors */
-     BYTE  cmap[3][256];        /* global colormap */
-     int   bg;                  /* background color index */
+int gifout_open_file(FILE *s, int   w, int   h, int   sz, BYTE  cmap[3][256], int   bg)
 {
   int i;
   int pixel_bits;
@@ -205,11 +200,7 @@ int gifout_open_file(s, w, h, sz, cmap, bg)
 /*
  * open a new GIF image for writing in the current GIF file
  */
-int gifout_open_image(left, top, w, h)
-     int left;                  /* column index for left edge */
-     int top;                   /* row index for top edge */
-     int w;                     /* image width (in pixels) */
-     int h;                     /* image height (in pixels) */
+int gifout_open_image(int left, int top, int w, int h)
 {
   /* make sure there's a file open */
   if (!file_open)
@@ -270,8 +261,7 @@ int gifout_open_image(left, top, w, h)
 /*
  * write a pixel into the current image
  */
-void gifout_put_pixel(val)
-     int val;                   /* pixel color index */
+void gifout_put_pixel(int val)
 {
   int idx;
 
@@ -306,8 +296,7 @@ void gifout_put_pixel(val)
 /*
  * write a row of pixels into the current image
  */
-void gifout_put_row(row)
-     int *row;                  /* array of size img_width */
+void gifout_put_row(int *row)
 {
   int col;
   int idx;
@@ -346,7 +335,7 @@ void gifout_put_row(row)
 /*
  * close an open GIF image
  */
-int gifout_close_image()
+int gifout_close_image(void)
 {
   /* make sure there's an image open */
   if (!image_open)
@@ -385,7 +374,7 @@ int gifout_close_image()
 /*
  * close an open GIF file
  */
-int gifout_close_file()
+int gifout_close_file(void)
 {
   /* make sure there's a file open */
   if (!file_open)
@@ -412,8 +401,7 @@ int gifout_close_file()
  **
  ****/
 
-static int cmap_bits(n)
-     int n;
+static int cmap_bits(int n)
 {
   int nbits;
 
@@ -433,8 +421,7 @@ static int cmap_bits(n)
 }
 
 
-static int root_bits(n)
-     int n;
+static int root_bits(int n)
 {
   int rslt;
 
@@ -446,7 +433,7 @@ static int root_bits(n)
 }
 
 
-static void put_clr_code()
+static void put_clr_code(void)
 {
   /* output clear code */
   PUT_CODE(clr_code);
@@ -461,10 +448,7 @@ static void put_clr_code()
 }
 
 
-static void write_data_block(cnt, outbuf, s)
-     int   cnt;
-     BYTE *outbuf;
-     FILE *s;
+static void write_data_block(int   cnt, BYTE *outbuf, FILE *s)
 {
   putc(cnt, s);
 
@@ -473,7 +457,7 @@ static void write_data_block(cnt, outbuf, s)
 }
 
 
-static void reset_string_out()
+static void reset_string_out(void)
 {
   int i;
 
@@ -484,9 +468,7 @@ static void reset_string_out()
 }
 
 
-static void add_string_out(p, e)
-     int p;
-     int e;
+static void add_string_out(int p, int e)
 {
   int idx;
 
@@ -506,9 +488,7 @@ static void add_string_out(p, e)
 }
 
 
-static int find_string_out(p, e)
-     int p;
-     int e;
+static int find_string_out(int p, int e)
 {
   int idx;
   int tmp;
@@ -547,8 +527,7 @@ static int find_string_out(p, e)
 /*
  * semi-graceful fatal error mechanism
  */
-static void gifout_fatal(msg)
-     const char *msg;
+static void gifout_fatal(const char *msg)
 {
   fprintf(stderr, "\n");
   fprintf(stderr, "gifout.c: fatal error\n");

@@ -54,8 +54,8 @@ typedef struct extarr
   void    *body;
 } *ExtArr;
 
-extern ExtArr extarr_alloc _P((unsigned));
-extern void   extarr_free _P((ExtArr));
-extern void  *extarr_next _P((ExtArr));
+extern ExtArr extarr_alloc (unsigned);
+extern void   extarr_free (ExtArr);
+extern void  *extarr_next (ExtArr);
 
 #endif

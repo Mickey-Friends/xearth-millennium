@@ -47,8 +47,7 @@
 #include "kljcpyrt.h"
 
 
-ExtArr extarr_alloc(eltsize)
-     unsigned eltsize;
+ExtArr extarr_alloc(unsigned eltsize)
 {
   ExtArr rslt;
 
@@ -66,16 +65,14 @@ ExtArr extarr_alloc(eltsize)
 }
 
 
-void extarr_free(x)
-     ExtArr x;
+void extarr_free(ExtArr x)
 {
   free(x->body);
   free(x);
 }
 
 
-void *extarr_next(x)
-     ExtArr x;
+void *extarr_next(ExtArr x)
 {
   unsigned eltsize;
   unsigned limit;

@@ -46,7 +46,8 @@
 #ifndef _XEARTH_H_
 #define _XEARTH_H_
 
-#include <X11/Xos.h>
+#include <sys/types.h>
+#include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
@@ -241,51 +242,51 @@ typedef struct
 /* dither.c */
 extern int     dither_ncolors;
 extern u_char *dither_colormap;
-extern void    dither_setup _P((int));
-extern void    dither_row _P((u_char *, u16or32 *));
-extern void    dither_cleanup _P((void));
-extern void    mono_dither_setup _P((void));
-extern void    mono_dither_row _P((u_char *, u16or32 *));
-extern void    mono_dither_cleanup _P((void));
+extern void    dither_setup (int);
+extern void    dither_row (u_char *, u16or32 *);
+extern void    dither_cleanup (void);
+extern void    mono_dither_setup (void);
+extern void    mono_dither_row (u_char *, u16or32 *);
+extern void    mono_dither_cleanup (void);
 
 /* gif.c */
-extern void gif_output _P((void));
+extern void gif_output (void);
 
 /* mapdata.c */
 extern short map_data[];
 
 /* markers.c */
 extern MarkerInfo *marker_info;
-extern void        load_marker_info _P((char *));
-extern void        show_marker_info _P((char *));
+extern void        load_marker_info (char *);
+extern void        show_marker_info (char *);
 
 /* ppm.c */
-extern void ppm_output _P((void));
+extern void ppm_output (void);
 
 /* render.c */
-extern void render _P((int (*)(u_char *)));
-extern void do_dots _P((void));
+extern void render (int (*)(u_char *));
+extern void do_dots (void);
 
 /* resources.c */
-extern char        *get_string_resource _P((const char *, const char *));
-extern int          get_boolean_resource _P((const char *, const char *));
-extern int          get_integer_resource _P((const char *, const char *));
-extern double       get_float_resource _P((const char *, const char *));
-extern unsigned int get_pixel_resource _P((const char *, const char *));
+extern char        *get_string_resource (const char *, const char *);
+extern int          get_boolean_resource (const char *, const char *);
+extern int          get_integer_resource (const char *, const char *);
+extern double       get_float_resource (const char *, const char *);
+extern unsigned int get_pixel_resource (const char *, const char *);
 
 /* scan.c */
 extern ViewPosInfo view_pos_info;
 extern ProjInfo    proj_info;
 extern ExtArr      scanbits;
-extern void        scan_map _P((void));
+extern void        scan_map (void);
 
 /* sunpos.c */
-extern void   sun_position _P((time_t, double *, double *));
-extern void   moon_position _P((time_t, double *, double *));
+extern void   sun_position (time_t, double *, double *);
+extern void   moon_position (time_t, double *, double *);
 
 /* x11.c */
-extern void command_line_x _P((int, char *[]));
-extern void x11_output _P((void));
+extern void command_line_x (int, char *[]);
+extern void x11_output (void);
 
 /* xearth.c */
 extern char  *progname;
@@ -323,19 +324,19 @@ extern int    do_fork;
 extern int    priority;
 extern time_t current_time;
 
-extern void   compute_positions _P((void));
-extern char **tokenize _P((char *, int *, const char **));
-extern void   decode_proj_type _P((char *));
-extern void   decode_rotation _P((char *));
-extern void   decode_viewing_pos _P((char *));
-extern void   decode_sun_pos _P((char *));
-extern void   decode_size _P((char *));
-extern void   decode_shift _P((char *));
-extern void   xearth_bzero _P((char *, unsigned));
-extern void   version_info _P((int));
-extern void   usage _P((const char *)) _noreturn;
-extern void   warning _P((const char *));
-extern void   fatal _P((const char *)) _noreturn;
+extern void   compute_positions (void);
+extern char **tokenize (char *, int *, const char **);
+extern void   decode_proj_type (char *);
+extern void   decode_rotation (char *);
+extern void   decode_viewing_pos (char *);
+extern void   decode_sun_pos (char *);
+extern void   decode_size (char *);
+extern void   decode_shift (char *);
+extern void   xearth_bzero (char *, unsigned);
+extern void   version_info (int);
+extern void   usage (const char *) _noreturn;
+extern void   warning (const char *);
+extern void   fatal (const char *) _noreturn;
 
 #ifdef USE_EXACT_SQRT
 

@@ -38,20 +38,19 @@ extern XrmDatabase db;
 # define _tolower(c)  ((c) - 'A' + 'a')
 #endif
 
-char               *get_string_resource _P((const char *, const char *));
-int                 get_boolean_resource _P((const char *, const char *));
-int                 get_integer_resource _P((const char *, const char *));
-double              get_float_resource _P((const char *, const char *));
-unsigned int        get_pixel_resource _P((const char *, const char *,
-                      Display *, Colormap));
-int                 parse_time _P((const char *, int, int));
-static unsigned int get_time_resource _P((const char *, const char *, int));
-unsigned int        get_seconds_resource _P((const char *, const char *));
-unsigned int        get_minutes_resource _P((const char *, const char *));
+char               *get_string_resource (const char *, const char *);
+int                 get_boolean_resource (const char *, const char *);
+int                 get_integer_resource (const char *, const char *);
+double              get_float_resource (const char *, const char *);
+unsigned int        get_pixel_resource (const char *, const char *,
+                      Display *, Colormap);
+int                 parse_time (const char *, int, int);
+static unsigned int get_time_resource (const char *, const char *, int);
+unsigned int        get_seconds_resource (const char *, const char *);
+unsigned int        get_minutes_resource (const char *, const char *);
 
 char *
-get_string_resource (res_name, res_class)
-     const char *res_name, *res_class;
+get_string_resource(const char *res_name, const char *res_class)
 {
   XrmValue value;
   char	*type;
@@ -73,8 +72,7 @@ get_string_resource (res_name, res_class)
 }
 
 int 
-get_boolean_resource (res_name, res_class)
-     const char *res_name, *res_class;
+get_boolean_resource(const char *res_name, const char *res_class)
 {
   char *tmp, buf [100];
   char *s = get_string_resource (res_name, res_class);
@@ -95,8 +93,7 @@ get_boolean_resource (res_name, res_class)
 }
 
 int 
-get_integer_resource (res_name, res_class)
-     const char *res_name, *res_class;
+get_integer_resource(const char *res_name, const char *res_class)
 {
   int val;
   char c, *s = get_string_resource (res_name, res_class);
@@ -113,8 +110,7 @@ get_integer_resource (res_name, res_class)
 }
 
 double
-get_float_resource (res_name, res_class)
-     const char *res_name, *res_class;
+get_float_resource(const char *res_name, const char *res_class)
 {
   double val;
   char c, *s = get_string_resource (res_name, res_class);
@@ -132,10 +128,7 @@ get_float_resource (res_name, res_class)
 
 
 unsigned int
-get_pixel_resource (res_name, res_class, dpy, cmap)
-     const char *res_name, *res_class;
-     Display *dpy;
-     Colormap cmap;
+get_pixel_resource(const char *res_name, const char *res_class, Display *dpy, Colormap cmap)
 {
   XColor color;
   char *s = get_string_resource (res_name, res_class);
@@ -162,9 +155,7 @@ get_pixel_resource (res_name, res_class, dpy, cmap)
 
 
 int
-parse_time (string, seconds_default_p, silent_p)
-     const char *string;
-     Bool seconds_default_p, silent_p;
+parse_time(const char *string, Bool seconds_default_p, Bool silent_p)
 {
   unsigned int h, m, s;
   char c;
@@ -205,9 +196,7 @@ parse_time (string, seconds_default_p, silent_p)
 }
 
 static unsigned int 
-get_time_resource (res_name, res_class, sec_p)
-     const char *res_name, *res_class;
-     Bool sec_p;
+get_time_resource(const char *res_name, const char *res_class, Bool sec_p)
 {
   int val;
   char *s = get_string_resource (res_name, res_class);
@@ -218,15 +207,13 @@ get_time_resource (res_name, res_class, sec_p)
 }
 
 unsigned int 
-get_seconds_resource (res_name, res_class)
-     const char *res_name, *res_class;
+get_seconds_resource(const char *res_name, const char *res_class)
 {
   return get_time_resource (res_name, res_class, True);
 }
 
 unsigned int 
-get_minutes_resource (res_name, res_class)
-     const char *res_name, *res_class;
+get_minutes_resource(const char *res_name, const char *res_class)
 {
   return get_time_resource (res_name, res_class, False);
 }
