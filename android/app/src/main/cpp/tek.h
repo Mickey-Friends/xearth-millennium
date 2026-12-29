@@ -5,8 +5,10 @@
 
 /* A storage-tube drawing of the same globe: glowing coastline vectors and the
  * rim, green or amber. Reads the size, fixed view and magnification; gain
- * scales the light (1 for a lit room). */
+ * scales the light (1 for a lit room). Below 1, drawn stops the beam that far
+ * through the picture, with its tip lit. */
 int xearth_tek_frame(const XEarthOptions *options, XEarthFrame *frame,
-                     int amber, double gain);
+                     int amber, double gain,
+                     double drawn);
 
 #endif

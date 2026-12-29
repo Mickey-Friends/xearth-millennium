@@ -11,6 +11,11 @@ rest of this tree.
   the light sensor switches between them, or hold either one. The screen saver
   and the viewer both follow. Set under "Looks and motion" in the app's menu, or
   Customize on the screen saver's card.
+- **Tektronix drawing.** Coastlines are straight strokes, faint along the middle
+  and bright at their ends and sharp corners, as a moving beam leaves them. When
+  one of these looks appears, the beam draws the globe stroke by stroke (a touch
+  in the viewer skips it). A look of an era, not an emulation of a particular
+  tube.
 - **Viewer.** Open xearth. Drag to turn the globe, pinch to zoom, double tap to
   go back to following the sun.
 - **Buttons, bottom right.** Re-center returns to the sun view. The plus adds a

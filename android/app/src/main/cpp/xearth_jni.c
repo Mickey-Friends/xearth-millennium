@@ -35,7 +35,7 @@ Java_io_github_mickey_1friends_xearth_Renderer_render(
     JNIEnv *env, jclass cls, jobject bitmap, jboolean follow_sun,
     jdouble latitude, jdouble longitude, jdouble magnification, jint star_seed,
     jdoubleArray place_latitudes, jdoubleArray place_longitudes,
-    jobjectArray place_labels, jint style, jboolean dim)
+    jobjectArray place_labels, jint style, jboolean dim, jdouble drawn)
 {
   AndroidBitmapInfo info;
   XEarthFrame frame = {0};
@@ -103,7 +103,7 @@ Java_io_github_mickey_1friends_xearth_Renderer_render(
     }
     else
       ok = xearth_tek_frame(&options, &frame, style == STYLE_AMBER_TEK,
-                            dim ? TEK_DIM : 1.0);
+                            dim ? TEK_DIM : 1.0, drawn);
   }
   pthread_mutex_unlock(&renderer);
   for (int i = 0; i < count; i++)
