@@ -44,8 +44,15 @@ This is a source-level boundary, not a stable binary ABI. Call serially:
 The API covers common frame options, not the full CLI or X resource database.
 Bad dimensions or invalid fixed coordinates return failure without changing
 an existing frame. The original fatal allocation and internal error behavior
-remains. Android and macOS hosts are separate work; this milestone does not
-claim a build or display test on those platforms.
+remains. Android is separate work. The optional macOS host uses this API without
+linking the PNG or X11 backends; see [macOS build and test instructions](macos/README.md).
+
+The screensaver's `ScreenSaverView` is a thin owner of a cached Quartz image.
+It hands the C core the host view's aspect ratio, with a render-size cap to
+avoid large allocations on Retina displays. It feeds AppKit at the original
+five-minute scene cadence, on resize or when starting a preview. It has no
+background scheduler, private host API, or special drawing path for the
+sometimes-unreliable preview flag. Display scaling is done without filtering.
 
 ## Evidence and tests
 
