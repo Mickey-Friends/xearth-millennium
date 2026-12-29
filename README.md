@@ -39,7 +39,8 @@ X11 nor libpng. See [DESIGN.md](DESIGN.md) for the frame API and regression test
 ## macOS screensaver
 
 The optional native `.saver` bundle uses the same renderer without X11 or
-libpng. See [macOS build and install instructions](macos/README.md).
+libpng. [Download the macOS ZIP from GitHub Releases](https://github.com/Mickey-Friends/xearth/releases),
+or see the [macOS build and install instructions](macos/README.md).
 
 ## History and license
 
