@@ -166,6 +166,19 @@ static void mark_location(const OverlayPainter *p, const MarkerInfo *info)
   }
 }
 
+const XEarthMarker *xearth_extra_markers;
+int xearth_extra_marker_count;
+
+/* A caller's marker that repeats one already listed would print twice. */
+static int already_marked(const XEarthMarker *extra)
+{
+  for (const MarkerInfo *m = marker_info; m->label; ++m)
+    if (!strcmp(m->label, extra->label) &&
+        fabs(m->lat - extra->latitude) < 1 && fabs(m->lon - extra->longitude) < 1)
+      return 1;
+  return 0;
+}
+
 void xearth_overlays(const OverlayPainter *p, int x, int y, int align)
 {
   if (do_markers)
@@ -173,6 +186,13 @@ void xearth_overlays(const OverlayPainter *p, int x, int y, int align)
     load_marker_info(markerfile ? markerfile : "built-in");
     for (const MarkerInfo *m = marker_info; m->label; ++m)
       mark_location(p, m);
+    for (int i = 0; i < xearth_extra_marker_count; ++i)
+    {
+      const XEarthMarker *extra = &xearth_extra_markers[i];
+      MarkerInfo m = { (float) extra->latitude, (float) extra->longitude,
+                       (char *) extra->label, MarkerAlignDefault };
+      if (!already_marked(extra)) mark_location(p, &m);
+    }
   }
   if (do_label) draw_label(p, x, y, align);
 }

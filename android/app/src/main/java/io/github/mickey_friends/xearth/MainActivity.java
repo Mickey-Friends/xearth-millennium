@@ -4,12 +4,15 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
 import android.widget.FrameLayout;
+import android.widget.ImageButton;
+import android.widget.LinearLayout;
 import android.widget.PopupMenu;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -36,6 +39,7 @@ public final class MainActivity extends Activity {
         FrameLayout root = new FrameLayout(this);
         root.addView(globe);
         root.addView(menuButton());
+        root.addView(cornerButtons());
         setContentView(root);
     }
 
@@ -64,11 +68,16 @@ public final class MainActivity extends Activity {
     private void showMenu(View anchor) {
         PopupMenu menu = new PopupMenu(this, anchor);
         menu.getMenu().add("Follow the sun").setOnMenuItemClickListener(item -> {
-            globe.followSun = true;
-            globe.zoom = 1;
-            globe.requestFrame();
+            globe.recenter();
             return true;
         });
+        if (MyPlaces.load(this).labels.length > 0) {
+            menu.getMenu().add("Remove my places").setOnMenuItemClickListener(item -> {
+                MyPlaces.clear(this);
+                globe.requestFrame();
+                return true;
+            });
+        }
         menu.getMenu().add("Screen saver settings").setOnMenuItemClickListener(item -> {
             try {
                 startActivity(new Intent(Settings.ACTION_DREAM_SETTINGS));
@@ -81,12 +90,57 @@ public final class MainActivity extends Activity {
         menu.getMenu().add("About and licenses").setOnMenuItemClickListener(item -> {
             new AlertDialog.Builder(this)
                     .setTitle("xearth 1.1")
-                    .setMessage(asset("LICENSE") + "\n\n" + asset("ADOBE-FONT-LICENSE.txt"))
+                    .setMessage(asset("LICENSE") + "\n\n" + asset("ADOBE-FONT-LICENSE.txt")
+                            + "\n\nPlace names: GeoNames (geonames.org), CC BY 4.0.")
                     .setPositiveButton(android.R.string.ok, null)
                     .show();
             return true;
         });
         menu.show();
+    }
+
+    /** Add a place and, rightmost, re-center; in the bottom right corner. */
+    private View cornerButtons() {
+        float density = getResources().getDisplayMetrics().density;
+        LinearLayout row = new LinearLayout(this);
+        row.addView(squareButton(R.drawable.add_place, "Add a place",
+                view -> new PlacePicker(this, (label, latitude, longitude) -> {
+                    MyPlaces.add(this, label, latitude, longitude);
+                    globe.show(latitude, longitude);
+                }).show()));
+        row.addView(squareButton(R.drawable.recenter, "Re-center", view -> globe.recenter()));
+
+        FrameLayout.LayoutParams layout = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM | Gravity.END);
+        int margin = Math.round(12 * density);
+        row.setLayoutParams(layout);
+        row.setOnApplyWindowInsetsListener((view, insets) -> {
+            layout.bottomMargin = insets.getSystemWindowInsetBottom() + margin;
+            layout.rightMargin = insets.getSystemWindowInsetRight() + margin;
+            view.setLayoutParams(layout);
+            return insets;
+        });
+        return row;
+    }
+
+    private View squareButton(int icon, String description, View.OnClickListener action) {
+        float density = getResources().getDisplayMetrics().density;
+        ImageButton button = new ImageButton(this);
+        button.setImageResource(icon);
+        button.setContentDescription(description);
+        button.setTooltipText(description);
+        GradientDrawable square = new GradientDrawable();
+        square.setColor(0xcc202124);
+        square.setStroke(Math.round(density), 0x66ffffff);
+        square.setCornerRadius(6 * density);
+        button.setBackground(square);
+        button.setOnClickListener(action);
+        int size = Math.round(52 * density);
+        LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(size, size);
+        layout.leftMargin = Math.round(10 * density);
+        button.setLayoutParams(layout);
+        return button;
     }
 
     private String asset(String name) {

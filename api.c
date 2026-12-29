@@ -26,6 +26,13 @@ int xearth_render_frame(const XEarthOptions *o, XEarthFrame *frame)
       (o->fixed_view && !position_valid(o->latitude, o->longitude)) ||
       (o->fixed_sun && !position_valid(o->sun_latitude, o->sun_longitude)))
     return 0;
+  if (o->extra_marker_count < 0 || (o->extra_marker_count && !o->extra_markers))
+    return 0;
+  for (int i = 0; i < o->extra_marker_count; i++)
+    if (!o->extra_markers[i].label ||
+        !position_valid(o->extra_markers[i].latitude,
+                        o->extra_markers[i].longitude))
+      return 0;
 
   set_defaults();
   wdth = o->width;
@@ -53,8 +60,12 @@ int xearth_render_frame(const XEarthOptions *o, XEarthFrame *frame)
   do_markers = o->markers;
   do_label = o->label;
   markerfile = o->marker_file;
+  xearth_extra_markers = o->extra_markers;
+  xearth_extra_marker_count = o->extra_marker_count;
   xearth_frame_render(frame, o->dither);
   xearth_frame_overlays(frame, -5, -5, 0);
   markerfile = NULL;
+  xearth_extra_markers = NULL;
+  xearth_extra_marker_count = 0;
   return 1;
 }

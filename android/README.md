@@ -9,6 +9,14 @@ rest of this tree.
   own (not when you press Power).
 - **Viewer.** Open xearth. Drag to turn the globe, pinch to zoom, double tap to
   go back to following the sun.
+- **Buttons, bottom right.** Re-center returns to the sun view. The plus adds a
+  place by name ("Edmonton", "Portland, OR") or coordinates (decimal, or
+  degrees, minutes and seconds): the globe turns to it and keeps its label, in
+  the screen saver too. "Remove my places" is in the menu. Names are searched
+  on the phone, among places of 15,000 people or more.
+
+Place data is from [GeoNames](https://www.geonames.org/), CC BY 4.0;
+`tools/make_places.py` rebuilds it.
 
 Menu names above are from a Pixel; other phones may word them differently.
 

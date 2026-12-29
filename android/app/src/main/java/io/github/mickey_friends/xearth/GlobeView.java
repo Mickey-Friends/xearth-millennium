@@ -113,9 +113,11 @@ final class GlobeView extends View {
         final double lat = latitude;
         final double lon = longitude;
         final double magnification = zoom;
+        final MyPlaces places = MyPlaces.load(getContext());
         RENDER_THREAD.execute(() -> {
             Bitmap frame = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
-            boolean ok = Renderer.render(frame, sun, lat, lon, magnification, starSeed);
+            boolean ok = Renderer.render(frame, sun, lat, lon, magnification, starSeed,
+                    places.latitudes, places.longitudes, places.labels);
             ui.post(() -> {
                 rendering = false;
                 if (ok) {
@@ -157,6 +159,21 @@ final class GlobeView extends View {
         return true;
     }
 
+    /** Back to the original view: under the sun, at normal size. */
+    void recenter() {
+        followSun = true;
+        zoom = 1;
+        requestFrame();
+    }
+
+    /** Turns the globe to face a point and leaves it there. */
+    void show(double lat, double lon) {
+        followSun = false;
+        latitude = lat;
+        longitude = lon;
+        requestFrame();
+    }
+
     /** Stops following the sun, keeping the view where it is now. */
     private void takeControl() {
         if (followSun) {
@@ -190,9 +207,7 @@ final class GlobeView extends View {
 
         @Override
         public boolean onDoubleTap(MotionEvent event) {
-            followSun = true;
-            zoom = 1;
-            requestFrame();
+            recenter();
             return true;
         }
     }

@@ -7,6 +7,8 @@
 
 void sun_position(time_t, double *, double *);
 
+#define MAX_PLACES 24
+
 /* The renderer keeps one global scene, and the viewer and the screen saver
  * can be alive in the same process. */
 static pthread_mutex_t renderer = PTHREAD_MUTEX_INITIALIZER;
@@ -14,7 +16,9 @@ static pthread_mutex_t renderer = PTHREAD_MUTEX_INITIALIZER;
 JNIEXPORT jboolean JNICALL
 Java_io_github_mickey_1friends_xearth_Renderer_render(
     JNIEnv *env, jclass cls, jobject bitmap, jboolean follow_sun,
-    jdouble latitude, jdouble longitude, jdouble magnification, jint star_seed)
+    jdouble latitude, jdouble longitude, jdouble magnification, jint star_seed,
+    jdoubleArray place_latitudes, jdoubleArray place_longitudes,
+    jobjectArray place_labels)
 {
   AndroidBitmapInfo info;
   XEarthFrame frame = {0};
@@ -35,9 +39,31 @@ Java_io_github_mickey_1friends_xearth_Renderer_render(
   options.magnification = magnification;
   options.star_seed = (unsigned) star_seed;
 
+  XEarthMarker markers[MAX_PLACES];
+  jstring labels[MAX_PLACES];
+  int count = (*env)->GetArrayLength(env, place_labels);
+  if (count > MAX_PLACES)
+    count = MAX_PLACES;
+  for (int i = 0; i < count; i++)
+  {
+    (*env)->GetDoubleArrayRegion(env, place_latitudes, i, 1, &markers[i].latitude);
+    (*env)->GetDoubleArrayRegion(env, place_longitudes, i, 1, &markers[i].longitude);
+    labels[i] = (*env)->GetObjectArrayElement(env, place_labels, i);
+    markers[i].label = (*env)->GetStringUTFChars(env, labels[i], NULL);
+    if (!markers[i].label)
+    {
+      count = i;
+      break;
+    }
+  }
+  options.extra_markers = markers;
+  options.extra_marker_count = count;
+
   pthread_mutex_lock(&renderer);
   ok = xearth_render_frame(&options, &frame);
   pthread_mutex_unlock(&renderer);
+  for (int i = 0; i < count; i++)
+    (*env)->ReleaseStringUTFChars(env, labels[i], markers[i].label);
   if (!ok)
     return JNI_FALSE;
 
