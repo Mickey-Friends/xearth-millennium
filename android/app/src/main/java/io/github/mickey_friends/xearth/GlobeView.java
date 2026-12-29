@@ -51,6 +51,7 @@ final class GlobeView extends View {
     private long renderedMillis;
     private int rendered;
 
+    private boolean night;
     private Bitmap shown;
     private boolean rendering;
     private boolean stale;
@@ -146,6 +147,7 @@ final class GlobeView extends View {
             lon = view[1];
         }
         final boolean followTheSun = sun;
+        final boolean dark = night;
         final double viewLatitude = lat;
         final double viewLongitude = lon;
         final double magnification = zoom;
@@ -161,7 +163,7 @@ final class GlobeView extends View {
             long began = SystemClock.elapsedRealtime();
             boolean ok = Renderer.render(frame, followTheSun, viewLatitude, viewLongitude,
                     magnification, starSeed,
-                    places.latitudes, places.longitudes, places.labels);
+                    places.latitudes, places.longitudes, places.labels, dark);
             long took = SystemClock.elapsedRealtime() - began;
             ui.post(() -> {
                 rendering = false;
@@ -217,6 +219,14 @@ final class GlobeView extends View {
         pinch.onTouchEvent(event);
         gestures.onTouchEvent(event);
         return true;
+    }
+
+    /** Switches between the usual picture and the dim one for a dark room. */
+    void setNight(boolean dark) {
+        if (night != dark) {
+            night = dark;
+            requestFrame();
+        }
     }
 
     /** Back to the original view: under the sun, at normal size. */

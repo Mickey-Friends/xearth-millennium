@@ -78,7 +78,7 @@ public final class MainActivity extends Activity {
                 return true;
             });
         }
-        menu.getMenu().add("Screen saver motion").setOnMenuItemClickListener(item -> {
+        menu.getMenu().add("Screen saver options").setOnMenuItemClickListener(item -> {
             startActivity(new Intent(this, SaverSettings.class));
             return true;
         });

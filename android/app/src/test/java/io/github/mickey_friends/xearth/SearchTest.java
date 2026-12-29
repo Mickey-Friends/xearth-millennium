@@ -44,6 +44,22 @@ public class SearchTest {
     }
 
     @Test
+    public void darkness() {
+        Darkness d = new Darkness();
+        assertEquals(0, d.read(200));
+        assertEquals(false, d.isDark());
+        assertEquals(Darkness.DIM_AFTER_MILLIS, d.read(2));
+        assertEquals(0, d.read(15));          // between the two levels: stay
+        d.read(2);
+        d.settle();
+        assertEquals(true, d.isDark());
+        assertEquals(0, d.read(15));
+        assertEquals(Darkness.BRIGHTEN_AFTER_MILLIS, d.read(80));
+        d.settle();
+        assertEquals(false, d.isDark());
+    }
+
+    @Test
     public void names() throws IOException {
         Places places;
         try (InputStream in = new FileInputStream("src/main/assets/places.tsv")) {

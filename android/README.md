@@ -5,7 +5,9 @@ rest of this tree.
 
 - **Screen saver.** Settings > Display & touch > Screen saver, choose xearth.
   It orbits the globe, tilted 30 degrees, one lap every five minutes (or every
-  minute, or held still under the sun: the card's settings), and ends on a touch. Android
+  minute, or held still under the sun: the card's settings), and ends on a touch.
+  In a dark room it turns to a dim amber globe without labels (also settable to
+  always or never). Android
   starts it only while charging or docked, after the screen times out on its
   own (not when you press Power).
 - **Viewer.** Open xearth. Drag to turn the globe, pinch to zoom, double tap to

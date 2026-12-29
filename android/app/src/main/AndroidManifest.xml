@@ -20,7 +20,7 @@
         <activity
             android:name=".SaverSettings"
             android:exported="true"
-            android:label="Screen saver motion"
+            android:label="Screen saver options"
             android:theme="@android:style/Theme.Material" />
 
         <service

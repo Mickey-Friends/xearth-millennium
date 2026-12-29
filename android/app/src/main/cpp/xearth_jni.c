@@ -1,4 +1,5 @@
 /* JNI host for the shared frame API: renders into an Android bitmap. */
+#include "night.h"
 #include "xearth_render.h"
 #include <android/bitmap.h>
 #include <jni.h>
@@ -18,7 +19,7 @@ Java_io_github_mickey_1friends_xearth_Renderer_render(
     JNIEnv *env, jclass cls, jobject bitmap, jboolean follow_sun,
     jdouble latitude, jdouble longitude, jdouble magnification, jint star_seed,
     jdoubleArray place_latitudes, jdoubleArray place_longitudes,
-    jobjectArray place_labels)
+    jobjectArray place_labels, jboolean night)
 {
   AndroidBitmapInfo info;
   XEarthFrame frame = {0};
@@ -60,7 +61,21 @@ Java_io_github_mickey_1friends_xearth_Renderer_render(
   options.extra_marker_count = count;
 
   pthread_mutex_lock(&renderer);
-  ok = xearth_render_frame(&options, &frame);
+  if (night)
+  {
+    options.time = time(NULL);
+    sun_position(options.time, &options.sun_latitude, &options.sun_longitude);
+    options.fixed_sun = 1;
+    if (follow_sun)
+    {
+      options.fixed_view = 1;
+      options.latitude = options.sun_latitude;
+      options.longitude = options.sun_longitude;
+    }
+    ok = xearth_night_frame(&options, &frame);
+  }
+  else
+    ok = xearth_render_frame(&options, &frame);
   pthread_mutex_unlock(&renderer);
   for (int i = 0; i < count; i++)
     (*env)->ReleaseStringUTFChars(env, labels[i], markers[i].label);
