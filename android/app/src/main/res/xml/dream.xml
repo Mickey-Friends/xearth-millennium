@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- What Settings shows on the screen saver's card. -->
 <dream xmlns:android="http://schemas.android.com/apk/res/android"
+    android:settingsActivity="io.github.mickey_friends.xearth/.SaverSettings"
     android:previewImage="@drawable/dream_preview" />

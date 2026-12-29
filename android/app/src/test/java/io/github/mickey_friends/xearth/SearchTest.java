@@ -36,6 +36,14 @@ public class SearchTest {
     }
 
     @Test
+    public void orbit() {
+        assertArrayEquals(new double[] {0, -120}, Orbit.position(0, -120), 1e-9);
+        assertArrayEquals(new double[] {30, -30}, Orbit.position(0.25, -120), 1e-9);
+        assertArrayEquals(new double[] {-30, 150}, Orbit.position(0.75, -120), 1e-9);
+        assertArrayEquals(Orbit.position(0.1, 0), Orbit.position(3.1, 0), 1e-9);
+    }
+
+    @Test
     public void names() throws IOException {
         Places places;
         try (InputStream in = new FileInputStream("src/main/assets/places.tsv")) {

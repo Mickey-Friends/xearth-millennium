@@ -78,6 +78,10 @@ public final class MainActivity extends Activity {
                 return true;
             });
         }
+        menu.getMenu().add("Screen saver motion").setOnMenuItemClickListener(item -> {
+            startActivity(new Intent(this, SaverSettings.class));
+            return true;
+        });
         menu.getMenu().add("Screen saver settings").setOnMenuItemClickListener(item -> {
             try {
                 startActivity(new Intent(Settings.ACTION_DREAM_SETTINGS));

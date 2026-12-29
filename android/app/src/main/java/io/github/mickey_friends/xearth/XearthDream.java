@@ -2,7 +2,7 @@ package io.github.mickey_friends.xearth;
 
 import android.service.dreams.DreamService;
 
-/** The screen saver: the same globe, following the sun. A touch ends it. */
+/** The screen saver: the globe, seen from a slow orbit. A touch ends it. */
 public final class XearthDream extends DreamService {
     @Override
     public void onAttachedToWindow() {
@@ -10,6 +10,6 @@ public final class XearthDream extends DreamService {
         setInteractive(false);
         setFullscreen(true);
         setScreenBright(false);
-        setContentView(new GlobeView(this, false, true));
+        setContentView(new GlobeView(this, false, true, SaverSettings.lapSeconds(this)));
     }
 }

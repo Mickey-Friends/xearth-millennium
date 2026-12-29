@@ -8,6 +8,8 @@ import android.graphics.Paint;
 import android.graphics.Rect;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
+import android.util.Log;
 import android.view.GestureDetector;
 import android.view.MotionEvent;
 import android.view.ScaleGestureDetector;
@@ -39,6 +41,16 @@ final class GlobeView extends View {
     private final GestureDetector gestures;
     private final ScaleGestureDetector pinch;
 
+    /** Seconds for one lap of the orbit; 0 holds the view. */
+    private final int lapSeconds;
+    /** Frames are reused: at many a second, new ones would churn memory. */
+    private final Bitmap[] buffers = new Bitmap[3];
+    private int buffer;
+    private double startLongitude;
+    private long startMillis;
+    private long renderedMillis;
+    private int rendered;
+
     private Bitmap shown;
     private boolean rendering;
     private boolean stale;
@@ -48,6 +60,8 @@ final class GlobeView extends View {
     double latitude;
     double longitude;
     double zoom = 1;
+
+    private final Runnable nextFrame = this::requestFrame;
 
     private final Runnable refresh = new Runnable() {
         @Override
@@ -64,7 +78,17 @@ final class GlobeView extends View {
      *                    an OLED screen that shows it for hours
      */
     GlobeView(Context context, boolean interactive, boolean drift) {
+        this(context, interactive, drift, 0);
+    }
+
+    GlobeView(Context context, boolean interactive, boolean drift, int lapSeconds) {
         super(context);
+        this.lapSeconds = lapSeconds;
+        if (lapSeconds > 0) {
+            // Set out from the daylight side.
+            startLongitude = Renderer.sunPosition()[1];
+            startMillis = SystemClock.elapsedRealtime();
+        }
         this.drift = drift;
         scale = Math.max(1, Math.round(getResources().getDisplayMetrics().density * 0.8f));
         paint.setFilterBitmap(false);
@@ -83,6 +107,7 @@ final class GlobeView extends View {
     protected void onWindowVisibilityChanged(int visibility) {
         super.onWindowVisibilityChanged(visibility);
         ui.removeCallbacks(refresh);
+        ui.removeCallbacks(nextFrame);
         if (visibility == VISIBLE) {
             // The sun has moved while we were away.
             requestFrame();
@@ -93,6 +118,7 @@ final class GlobeView extends View {
     @Override
     protected void onDetachedFromWindow() {
         ui.removeCallbacks(refresh);
+        ui.removeCallbacks(nextFrame);
         super.onDetachedFromWindow();
     }
 
@@ -109,15 +135,34 @@ final class GlobeView extends View {
         }
         rendering = true;
         stale = false;
-        final boolean sun = followSun;
-        final double lat = latitude;
-        final double lon = longitude;
+        boolean sun = followSun;
+        double lat = latitude;
+        double lon = longitude;
+        if (lapSeconds > 0) {
+            double laps = (SystemClock.elapsedRealtime() - startMillis) / (lapSeconds * 1000.0);
+            double[] view = Orbit.position(laps, startLongitude);
+            sun = false;
+            lat = view[0];
+            lon = view[1];
+        }
+        final boolean followTheSun = sun;
+        final double viewLatitude = lat;
+        final double viewLongitude = lon;
         final double magnification = zoom;
         final MyPlaces places = MyPlaces.load(getContext());
+        buffer = (buffer + 1) % buffers.length;
+        Bitmap reused = buffers[buffer];
+        if (reused == null || reused.getWidth() != width || reused.getHeight() != height) {
+            reused = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+            buffers[buffer] = reused;
+        }
+        final Bitmap frame = reused;
         RENDER_THREAD.execute(() -> {
-            Bitmap frame = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
-            boolean ok = Renderer.render(frame, sun, lat, lon, magnification, starSeed,
+            long began = SystemClock.elapsedRealtime();
+            boolean ok = Renderer.render(frame, followTheSun, viewLatitude, viewLongitude,
+                    magnification, starSeed,
                     places.latitudes, places.longitudes, places.labels);
+            long took = SystemClock.elapsedRealtime() - began;
             ui.post(() -> {
                 rendering = false;
                 if (ok) {
@@ -126,9 +171,24 @@ final class GlobeView extends View {
                 }
                 if (stale) {
                     requestFrame();
+                } else if (lapSeconds > 0 && isAttachedToWindow()
+                        && getWindowVisibility() == VISIBLE) {
+                    logPace(took);
+                    ui.removeCallbacks(nextFrame);
+                    ui.postDelayed(nextFrame,
+                            Math.max(10, Orbit.frameMillis(lapSeconds) - took));
                 }
             });
         });
+    }
+
+    private void logPace(long took) {
+        renderedMillis += took;
+        if (++rendered == 50) {
+            Log.i("xearth", "orbit render average ms: " + renderedMillis / rendered);
+            rendered = 0;
+            renderedMillis = 0;
+        }
     }
 
     @Override

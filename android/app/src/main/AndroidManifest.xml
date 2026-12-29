@@ -16,6 +16,13 @@
             </intent-filter>
         </activity>
 
+        <!-- Opened from the screen saver's card in Settings. -->
+        <activity
+            android:name=".SaverSettings"
+            android:exported="true"
+            android:label="Screen saver motion"
+            android:theme="@android:style/Theme.Material" />
+
         <service
             android:name=".XearthDream"
             android:exported="true"
