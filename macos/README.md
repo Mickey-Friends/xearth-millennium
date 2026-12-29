@@ -8,7 +8,7 @@ This first native host uses the original defaults and has no Options panel.
 
 ## Download and install
 
-1. In [GitHub Releases](https://github.com/mickeys/xearth/releases), download
+1. In [GitHub Releases](https://github.com/Mickey-Friends/xearth/releases), download
    `xearth-1.1-macos-universal.zip`. The same ZIP contains Apple Silicon and
    Intel code; it targets macOS 15 or later. The `.sha256` file is optional for
    checking that your download matches the published ZIP.
