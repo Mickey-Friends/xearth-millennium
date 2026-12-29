@@ -27,7 +27,7 @@ static void renderView(Class principal, BOOL preview, size_t width, size_t heigh
     CGColorSpaceRelease(color);
     require(bitmap != NULL, @"Could not make test bitmap");
     [NSGraphicsContext saveGraphicsState];
-    NSGraphicsContext.currentContext = [NSGraphicsContext contextWithCGContext:bitmap flipped:NO];
+    NSGraphicsContext.currentContext = [NSGraphicsContext graphicsContextWithCGContext:bitmap flipped:NO];
     [view drawRect:rect];
     [NSGraphicsContext restoreGraphicsState];
     [view stopAnimation];
