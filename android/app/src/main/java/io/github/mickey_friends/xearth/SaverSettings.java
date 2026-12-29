@@ -7,6 +7,7 @@ import android.graphics.Bitmap;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.Gravity;
+import android.widget.CheckBox;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.RadioButton;
@@ -38,6 +39,10 @@ public final class SaverSettings extends Activity {
     /** Which of the two choices to show: the room's, or one held. */
     static String nightMode(Context context) {
         return store(context).getString("night", NIGHT_AUTO);
+    }
+
+    static boolean clock(Context context) {
+        return store(context).getBoolean("nixieClock", true);
     }
 
     static int style(Context context, boolean dark) {
@@ -90,6 +95,16 @@ public final class SaverSettings extends Activity {
             }
         }
         page.addView(motion);
+
+        heading(page, "Screen saver clock");
+        CheckBox clock = new CheckBox(this);
+        clock.setText("Nixie tube clock, 24 hour");
+        clock.setTextSize(17);
+        clock.setMinHeight(dp(48));
+        clock.setChecked(clock(this));
+        clock.setOnCheckedChangeListener(
+                (view, on) -> store(this).edit().putBoolean("nixieClock", on).apply());
+        page.addView(clock);
 
         TextView note = new TextView(this);
         note.setText("On a Pixel, turn off Screen saver > Low light mode, "

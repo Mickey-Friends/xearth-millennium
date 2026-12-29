@@ -16,6 +16,9 @@ public final class XearthDream extends DreamService {
         setFullscreen(true);
         setScreenBright(false);
         GlobeView globe = new GlobeView(this, false, true, SaverSettings.lapSeconds(this));
+        if (SaverSettings.clock(this)) {
+            globe.showClock();
+        }
         light = new RoomLight(this, globe);
         light.start();
         setContentView(globe);

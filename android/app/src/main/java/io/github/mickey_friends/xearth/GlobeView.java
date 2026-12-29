@@ -58,6 +58,10 @@ final class GlobeView extends View {
     private long drawFrom;
 
     private int style = Look.CLASSIC;
+    /** The tube clock under the globe, or null for none. */
+    private NixieClock clock;
+    private static final long CLOCK_FRAME_MILLIS = 50;
+    private final Runnable tick = this::invalidate;
     private boolean dim;
     /** Screen pixels per pixel of the frame now shown. */
     private int shownScale = 1;
@@ -118,7 +122,9 @@ final class GlobeView extends View {
         super.onWindowVisibilityChanged(visibility);
         ui.removeCallbacks(refresh);
         ui.removeCallbacks(nextFrame);
+        ui.removeCallbacks(tick);
         if (visibility == VISIBLE) {
+            invalidate();
             // The sun has moved while we were away.
             requestFrame();
             ui.postDelayed(refresh, REFRESH_MILLIS);
@@ -129,6 +135,7 @@ final class GlobeView extends View {
     protected void onDetachedFromWindow() {
         ui.removeCallbacks(refresh);
         ui.removeCallbacks(nextFrame);
+        ui.removeCallbacks(tick);
         super.onDetachedFromWindow();
     }
 
@@ -229,9 +236,18 @@ final class GlobeView extends View {
 
     @Override
     protected void onDraw(Canvas canvas) {
-        if (shown == null) {
-            return;
+        if (shown != null) {
+            drawGlobe(canvas);
         }
+        if (clock != null) {
+            clock.draw(canvas, getWidth(), getHeight(), dim);
+            // The tubes are never quite still.
+            ui.removeCallbacks(tick);
+            ui.postDelayed(tick, CLOCK_FRAME_MILLIS);
+        }
+    }
+
+    private void drawGlobe(Canvas canvas) {
         int dx = 0;
         int dy = 0;
         if (drift) {
@@ -276,6 +292,11 @@ final class GlobeView extends View {
             startMillis += Math.min(DRAW_MILLIS, SystemClock.elapsedRealtime() - drawFrom);
         }
         writing = false;
+    }
+
+    void showClock() {
+        clock = new NixieClock(getContext());
+        invalidate();
     }
 
     /** Back to the original view: under the sun, at normal size. */
