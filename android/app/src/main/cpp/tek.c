@@ -1,7 +1,7 @@
 /* Draws xearth's own coastline polygons the way a vector tube's beam would:
  * straight strokes, faint where the beam races along the middle of them and
- * bright where it starts, stops or turns. It can also stop part way through
- * the drawing, with the beam's tip still lit. */
+ * bright where it starts, stops or turns. It can stop part way through the
+ * drawing, or show the beam going round a finished one again. */
 #include "tek.h"
 #include <math.h>
 #include <stdlib.h>
@@ -382,32 +382,41 @@ int xearth_tek_frame(const XEarthOptions *o, XEarthFrame *frame,
   double total = 0;
   for (size_t i = 0; i < list.count; i++)
     total += cost(&list.at[i], size);
-  int drawing = drawn < 1;
-  double budget = drawing ? (drawn > 0 ? drawn : 0) * total : total;
-  double done = 0, trail = total * 0.04;
+  /* Below 0 the picture just sits there. Up to 1 the beam is drawing it for
+   * the first time; past 1 it goes over it again and again. */
+  int writing = drawn >= 0 && drawn < 1;
+  int beam = drawn >= 0;
+  double budget = beam ? (drawn - floor(drawn)) * total : total;
+  double done = 0, trail = total * 0.06;
   double tip_x = -1e9, tip_y = -1e9;
-  for (size_t i = 0; i < list.count && (!drawing || done < budget); i++)
+  for (size_t i = 0; i < list.count && (!writing || done < budget); i++)
   {
     const Vector *v = &list.at[i];
     double need = cost(v, size), part = 1, fresh = 0;
-    if (drawing)
+    if (beam)
     {
-      if (done + need > budget)
+      if (done <= budget && done + need > budget)
       {
-        part = (budget - done) / need;
-        tip_x = v->x0 + (v->x1 - v->x0) * part;
-        tip_y = v->y0 + (v->y1 - v->y0) * part;
+        double along = (budget - done) / need;
+        if (writing)
+          part = along;
+        tip_x = v->x0 + (v->x1 - v->x0) * along;
+        tip_y = v->y0 + (v->y1 - v->y0) * along;
       }
       double age = budget - (done + need * part);
+      if (!writing && done > budget)
+        age += total;       /* gone over on the last time round */
+      if (age < 0)
+        age = 0;
       fresh = age < trail ? 1 - age / trail : 0;
     }
     sweep(&tube, look, v, part, fresh);
     done += need;
   }
   free(list.at);
-  double flare = 64 * size;
-  if (drawing)
-    spot(&tube, tip_x, tip_y, 10 * size + 1.5, 255);
+  double flare = 32 * size;
+  if (beam)
+    spot(&tube, tip_x, tip_y, 4.5 * size + 1, 235);
 
   unsigned char table[256][3];
   for (int v = 0; v < 256; v++)
@@ -453,7 +462,7 @@ int xearth_tek_frame(const XEarthOptions *o, XEarthFrame *frame,
     for (int k = 0; k < 3; k++)
       wash[k] = (float) (gain * look->wash[k]);
     double dy = y - tip_y;
-    int flaring = drawing && fabs(dy) < flare;
+    int flaring = beam && fabs(dy) < flare;
     for (int x = 0; x < w; x++, out += 3)
     {
       int gx = x >= 2 ? (x - 2) / 4 : 0;
@@ -465,7 +474,7 @@ int xearth_tek_frame(const XEarthOptions *o, XEarthFrame *frame,
       {
         double d = 1 - hypot(x - tip_x, dy) / flare;
         if (d > 0)
-          v += (int) (210 * d * d * d);
+          v += (int) (100 * d * d * d);
       }
       const unsigned char *c = table[v > 255 ? 255 : v];
       out[0] = c[0];

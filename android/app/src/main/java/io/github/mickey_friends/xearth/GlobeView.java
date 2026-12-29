@@ -28,8 +28,9 @@ final class GlobeView extends View {
     private static final long REFRESH_MILLIS = 5 * 60 * 1000;
     private static final double MIN_ZOOM = 0.5;
     private static final double MAX_ZOOM = 12;
-    /** How long the beam takes to draw a Tektronix globe. */
+    /** How long the beam takes to draw a Tektronix globe, and to go round again. */
     private static final long DRAW_MILLIS = 9000;
+    private static final long RETRACE_MILLIS = 12000;
 
     private static final ExecutorService RENDER_THREAD =
             Executors.newSingleThreadExecutor();
@@ -52,8 +53,8 @@ final class GlobeView extends View {
     private long startMillis;
     private long renderedMillis;
     private int rendered;
-    /** Whether the beam has yet to finish the picture, and when it set out. */
-    private boolean drawing;
+    /** Whether the beam is still on its first drawing, and when it set out. */
+    private boolean writing;
     private long drawFrom;
 
     private int style = Look.CLASSIC;
@@ -146,24 +147,26 @@ final class GlobeView extends View {
         }
         rendering = true;
         stale = false;
-        double done = 1;
-        if (drawing) {
+        double beam = -1;
+        if (Look.isVector(style)) {
             long now = SystemClock.elapsedRealtime();
             if (drawFrom == 0) {
                 drawFrom = now;
             }
-            done = Math.min(1, (now - drawFrom) / (double) DRAW_MILLIS);
-            if (done >= 1) {
-                stopDrawing();
+            long since = now - drawFrom;
+            if (since >= DRAW_MILLIS) {
+                finishWriting();
             }
+            beam = since < DRAW_MILLIS ? since / (double) DRAW_MILLIS
+                    : 1 + (since - DRAW_MILLIS) / (double) RETRACE_MILLIS;
         }
-        final double drawn = done;
+        final double drawn = beam;
         boolean sun = followSun;
         double lat = latitude;
         double lon = longitude;
         if (lapSeconds > 0) {
-            // The orbit waits while the beam draws.
-            long now = drawing ? drawFrom : SystemClock.elapsedRealtime();
+            // The orbit waits for the first drawing.
+            long now = writing ? drawFrom : SystemClock.elapsedRealtime();
             double laps = (now - startMillis) / (lapSeconds * 1000.0);
             double[] view = Orbit.position(laps, startLongitude);
             sun = false;
@@ -200,16 +203,16 @@ final class GlobeView extends View {
                 }
                 if (stale) {
                     requestFrame();
-                } else if (drawing && isAttachedToWindow()
-                        && getWindowVisibility() == VISIBLE) {
+                } else if ((lapSeconds > 0 || Look.isVector(drawStyle))
+                        && isAttachedToWindow() && getWindowVisibility() == VISIBLE) {
+                    // A vector picture never rests: the beam keeps going round.
+                    if (lapSeconds > 0 && !writing) {
+                        logPace(took);
+                    }
+                    long interval = writing || lapSeconds == 0 ? 33
+                            : Orbit.frameMillis(lapSeconds, Look.isVector(drawStyle));
                     ui.removeCallbacks(nextFrame);
-                    ui.postDelayed(nextFrame, Math.max(5, 33 - took));
-                } else if (lapSeconds > 0 && isAttachedToWindow()
-                        && getWindowVisibility() == VISIBLE) {
-                    logPace(took);
-                    ui.removeCallbacks(nextFrame);
-                    ui.postDelayed(nextFrame,
-                            Math.max(10, Orbit.frameMillis(lapSeconds, Look.isVector(drawStyle)) - took));
+                    ui.postDelayed(nextFrame, Math.max(10, interval - took));
                 }
             });
         });
@@ -257,12 +260,9 @@ final class GlobeView extends View {
         if (style != newStyle || dim != newDim) {
             if (style != newStyle) {
                 // A vector look arrives the way a tube would show it: drawn.
-                if (Look.isVector(newStyle)) {
-                    drawing = true;
-                    drawFrom = 0;
-                } else {
-                    stopDrawing();
-                }
+                finishWriting();
+                writing = Look.isVector(newStyle);
+                drawFrom = 0;
             }
             style = newStyle;
             dim = newDim;
@@ -270,12 +270,12 @@ final class GlobeView extends View {
         }
     }
 
-    /** Shows the finished picture, and lets the orbit carry on from here. */
-    private void stopDrawing() {
-        if (drawing && drawFrom != 0) {
-            startMillis += SystemClock.elapsedRealtime() - drawFrom;
+    /** Ends the first drawing, and lets the orbit carry on from where it waited. */
+    private void finishWriting() {
+        if (writing && drawFrom != 0) {
+            startMillis += Math.min(DRAW_MILLIS, SystemClock.elapsedRealtime() - drawFrom);
         }
-        drawing = false;
+        writing = false;
     }
 
     /** Back to the original view: under the sun, at normal size. */
@@ -306,8 +306,10 @@ final class GlobeView extends View {
     private final class Gestures extends GestureDetector.SimpleOnGestureListener {
         @Override
         public boolean onDown(MotionEvent event) {
-            if (drawing) {
-                stopDrawing();
+            if (writing) {
+                // A touch skips to the finished globe.
+                finishWriting();
+                drawFrom = SystemClock.elapsedRealtime() - DRAW_MILLIS;
                 requestFrame();
             }
             return true;

@@ -19,7 +19,7 @@ android {
         applicationId "io.github.mickey_friends.xearth"
         minSdk 26
         targetSdk 36
-        versionCode 7
+        versionCode 8
         versionName "1.1"
         externalNativeBuild {
             // Optimized even in debug builds; the renderer is slow at -O0.

@@ -14,7 +14,7 @@ rest of this tree.
 - **Tektronix drawing.** Coastlines are straight strokes, faint along the middle
   and bright at their ends and sharp corners, as a moving beam leaves them. When
   one of these looks appears, the beam draws the globe stroke by stroke (a touch
-  in the viewer skips it). A look of an era, not an emulation of a particular
+  in the viewer skips it), then keeps going over it. A look of an era, not an emulation of a particular
   tube.
 - **Viewer.** Open xearth. Drag to turn the globe, pinch to zoom, double tap to
   go back to following the sun.

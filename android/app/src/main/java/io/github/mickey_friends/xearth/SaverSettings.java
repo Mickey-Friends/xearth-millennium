@@ -147,7 +147,7 @@ public final class SaverSettings extends Activity {
             pictures.execute(() -> {
                 Bitmap bitmap = Bitmap.createBitmap(360, 360, Bitmap.Config.ARGB_8888);
                 if (Renderer.render(bitmap, false, 25, -85, 1, 1990,
-                        new double[0], new double[0], new String[0], style, dim, 1)) {
+                        new double[0], new double[0], new String[0], style, dim, -1)) {
                     runOnUiThread(() -> picture.setImageBitmap(bitmap));
                 }
             });
