@@ -48,6 +48,8 @@ final class NixieClock {
     private final Map<Character, Path> wires = new HashMap<>();
     private final Paint add = new Paint(Paint.FILTER_BITMAP_FLAG);
     private final Paint strike = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    private final Paint solid = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Path glass = new Path();
     private final RectF box = new RectF();
     private final Path part = new Path();
     private final Matrix matrix = new Matrix();
@@ -70,6 +72,7 @@ final class NixieClock {
         strike.setStrokeWidth(46 * SPRITE);
         strike.setStrokeCap(Paint.Cap.ROUND);
         strike.setStrokeJoin(Paint.Join.ROUND);
+        solid.setColor(0xff000000);
         readWires();
     }
 
@@ -102,6 +105,7 @@ final class NixieClock {
         float room = dim ? DIM : 1;
 
         for (int i = 0; i < 4; i++) {
+            hide(canvas, x + TUBES[i] * unit, y, unit, 80, -165, 84);
             place(x + TUBES[i] * unit, y, unit);
             put(canvas, "dark", room);
             long age = now - struck[i];
@@ -124,10 +128,30 @@ final class NixieClock {
                 put(canvas, second, level * mix);
             }
         }
+        hide(canvas, x, y, unit, 17, -124, 23);
         place(x, y, unit);
         put(canvas, "lamp_dark", room);
         float lamps = Math.max(0, Math.min(1, (now - began - 1700) / 250f));
         put(canvas, "lamp_lit", room * lamps * (0.86f + 0.14f * random.nextFloat()));
+    }
+
+    /** Blacks out what a tube stands in front of, so no star shines through. */
+    private void hide(Canvas canvas, float middle, float centre, float unit,
+            float half, float top, float base) {
+        float left = middle - half * unit;
+        float right = middle + half * unit;
+        float crown = centre + top * unit;
+        float shoulder = crown + half * unit;
+        glass.reset();
+        glass.moveTo(left, centre + 142 * unit);
+        glass.lineTo(left, shoulder);
+        box.set(left, crown, right, shoulder + half * unit);
+        glass.arcTo(box, 180, 180);
+        glass.lineTo(right, centre + 142 * unit);
+        glass.close();
+        canvas.drawPath(glass, solid);
+        canvas.drawRect(middle - base * unit, centre + 138 * unit,
+                middle + base * unit, centre + 184 * unit, solid);
     }
 
     private void place(float middle, float centre, float unit) {
