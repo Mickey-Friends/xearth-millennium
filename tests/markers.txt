@@ -1,0 +1,5 @@
+37.75 -122.45 "San Francisco" align=below
+41.83 -87.75 "Chicago" align=right
+40.42 -3.72 "Madrid" align=left
+21.32 -157.83 "Honolulu" align=above
+35.67 139.75 "Tokyo (far side)"
