@@ -21,6 +21,22 @@ int main(void)
   options.markers = 0;
   assert(xearth_render_frame(&options, &b));
   assert(memcmp(a.pixels, b.pixels, a.stride*a.height));
+  options.markers = 0;
+  assert(xearth_render_frame(&options, &a));
+  options.magnification = 1.0;            /* 0 and 1 are the same view */
+  assert(xearth_render_frame(&options, &b));
+  assert(!memcmp(a.pixels, b.pixels, a.stride*a.height));
+  options.magnification = 3.0;
+  assert(xearth_render_frame(&options, &b));
+  assert(memcmp(a.pixels, b.pixels, a.stride*a.height));
+  options.magnification = -1;
+  assert(!xearth_render_frame(&options, &b));
+  options.magnification = 0;
+  options.stars = 1;                      /* a fixed seed holds the stars still */
+  options.star_seed = 7;
+  assert(xearth_render_frame(&options, &a));
+  assert(xearth_render_frame(&options, &b));
+  assert(!memcmp(a.pixels, b.pixels, a.stride*a.height));
   options.width = 0;
   assert(!xearth_render_frame(&options, &b));
   assert(b.width == 320);

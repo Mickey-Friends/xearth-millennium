@@ -22,6 +22,7 @@ int xearth_render_frame(const XEarthOptions *o, XEarthFrame *frame)
       o->height < 1 || o->height > 16384 ||
       (size_t)o->width * o->height > 32u*1024u*1024u ||
       o->projection < XEARTH_ORTHOGRAPHIC || o->projection > XEARTH_CYLINDRICAL ||
+      !(o->magnification >= 0 && o->magnification <= 100) ||
       (o->fixed_view && !position_valid(o->latitude, o->longitude)) ||
       (o->fixed_sun && !position_valid(o->sun_latitude, o->sun_longitude)))
     return 0;
@@ -31,6 +32,10 @@ int xearth_render_frame(const XEarthOptions *o, XEarthFrame *frame)
   hght = o->height;
   proj_type = o->projection;
   fixed_time = o->time;
+  if (o->magnification > 0)
+    view_mag = o->magnification;
+  if (o->star_seed)
+    srandom(o->star_seed);
   if (o->fixed_view)
   {
     view_pos_type = ViewPosTypeFixed;

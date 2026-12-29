@@ -1,0 +1,113 @@
+package io.github.mickey_friends.xearth;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.os.Bundle;
+import android.provider.Settings;
+import android.view.Gravity;
+import android.view.View;
+import android.view.WindowInsets;
+import android.widget.FrameLayout;
+import android.widget.PopupMenu;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+
+/** The viewer: drag to turn the globe, pinch to zoom, double tap to reset. */
+public final class MainActivity extends Activity {
+    private GlobeView globe;
+
+    @Override
+    protected void onCreate(Bundle saved) {
+        super.onCreate(saved);
+        globe = new GlobeView(this, true, false);
+        if (saved != null) {
+            globe.followSun = saved.getBoolean("followSun", true);
+            globe.latitude = saved.getDouble("latitude");
+            globe.longitude = saved.getDouble("longitude");
+            globe.zoom = saved.getDouble("zoom", 1);
+        }
+
+        FrameLayout root = new FrameLayout(this);
+        root.addView(globe);
+        root.addView(menuButton());
+        setContentView(root);
+    }
+
+    private View menuButton() {
+        TextView button = new TextView(this);
+        button.setText("\u22ee");
+        button.setTextColor(0xccffffff);
+        button.setTextSize(28);
+        button.setGravity(Gravity.CENTER);
+        button.setContentDescription("Menu");
+        int size = Math.round(56 * getResources().getDisplayMetrics().density);
+        FrameLayout.LayoutParams layout =
+                new FrameLayout.LayoutParams(size, size, Gravity.TOP | Gravity.END);
+        button.setLayoutParams(layout);
+        button.setOnApplyWindowInsetsListener((view, insets) -> {
+            // Stay clear of the status bar and any camera cutout.
+            layout.topMargin = insets.getSystemWindowInsetTop();
+            layout.rightMargin = insets.getSystemWindowInsetRight();
+            view.setLayoutParams(layout);
+            return insets;
+        });
+        button.setOnClickListener(this::showMenu);
+        return button;
+    }
+
+    private void showMenu(View anchor) {
+        PopupMenu menu = new PopupMenu(this, anchor);
+        menu.getMenu().add("Follow the sun").setOnMenuItemClickListener(item -> {
+            globe.followSun = true;
+            globe.zoom = 1;
+            globe.requestFrame();
+            return true;
+        });
+        menu.getMenu().add("Screen saver settings").setOnMenuItemClickListener(item -> {
+            try {
+                startActivity(new Intent(Settings.ACTION_DREAM_SETTINGS));
+            } catch (ActivityNotFoundException e) {
+                Toast.makeText(this, "Look for Screen saver in the Settings app",
+                        Toast.LENGTH_LONG).show();
+            }
+            return true;
+        });
+        menu.getMenu().add("About and licenses").setOnMenuItemClickListener(item -> {
+            new AlertDialog.Builder(this)
+                    .setTitle("xearth 1.1")
+                    .setMessage(asset("LICENSE") + "\n\n" + asset("ADOBE-FONT-LICENSE.txt"))
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show();
+            return true;
+        });
+        menu.show();
+    }
+
+    private String asset(String name) {
+        try (InputStream in = getAssets().open(name)) {
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            byte[] buffer = new byte[4096];
+            for (int n; (n = in.read(buffer)) > 0; ) {
+                out.write(buffer, 0, n);
+            }
+            return new String(out.toByteArray(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            return "Missing " + name;
+        }
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putBoolean("followSun", globe.followSun);
+        out.putDouble("latitude", globe.latitude);
+        out.putDouble("longitude", globe.longitude);
+        out.putDouble("zoom", globe.zoom);
+    }
+}

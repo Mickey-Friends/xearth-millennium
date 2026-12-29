@@ -22,6 +22,8 @@ typedef struct {
   double sun_latitude, sun_longitude;
   int grid, stars, markers, label, dither;
   const char *marker_file;     /* NULL uses the original built-in cities */
+  double magnification;        /* original -mag; 0 means 1.0 */
+  unsigned star_seed;          /* nonzero keeps the stars still between frames */
 } XEarthOptions;
 
 /* These defaults match the original Xearth look. */
