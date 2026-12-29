@@ -20,8 +20,12 @@ final class Orbit {
     /**
      * Time between frames: about a pixel of movement or less on the slow lap,
      * twice as often on the quick one. No faster, to spare power and heat.
+     * Thin bright vectors show steps more, so they get more frames.
      */
-    static long frameMillis(int lapSeconds) {
+    static long frameMillis(int lapSeconds, boolean vectors) {
+        if (vectors) {
+            return lapSeconds > 120 ? 50 : 33;
+        }
         return lapSeconds > 120 ? 100 : 50;
     }
 

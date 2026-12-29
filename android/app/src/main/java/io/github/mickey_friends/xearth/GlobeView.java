@@ -51,7 +51,10 @@ final class GlobeView extends View {
     private long renderedMillis;
     private int rendered;
 
-    private boolean night;
+    private int style = Look.CLASSIC;
+    private boolean dim;
+    /** Screen pixels per pixel of the frame now shown. */
+    private int shownScale = 1;
     private Bitmap shown;
     private boolean rendering;
     private boolean stale;
@@ -125,8 +128,10 @@ final class GlobeView extends View {
 
     /** Draws a new frame. Requests made while one is in progress are merged. */
     void requestFrame() {
-        int width = getWidth() / scale;
-        int height = getHeight() / scale;
+        // Vectors are cheap to draw and want every pixel of the screen.
+        final int frameScale = Look.isVector(style) ? 1 : scale;
+        int width = getWidth() / frameScale;
+        int height = getHeight() / frameScale;
         if (width < 1 || height < 1) {
             return;
         }
@@ -147,7 +152,8 @@ final class GlobeView extends View {
             lon = view[1];
         }
         final boolean followTheSun = sun;
-        final boolean dark = night;
+        final int drawStyle = style;
+        final boolean drawDim = dim;
         final double viewLatitude = lat;
         final double viewLongitude = lon;
         final double magnification = zoom;
@@ -163,12 +169,13 @@ final class GlobeView extends View {
             long began = SystemClock.elapsedRealtime();
             boolean ok = Renderer.render(frame, followTheSun, viewLatitude, viewLongitude,
                     magnification, starSeed,
-                    places.latitudes, places.longitudes, places.labels, dark);
+                    places.latitudes, places.longitudes, places.labels, drawStyle, drawDim);
             long took = SystemClock.elapsedRealtime() - began;
             ui.post(() -> {
                 rendering = false;
                 if (ok) {
                     shown = frame;
+                    shownScale = frameScale;
                     invalidate();
                 }
                 if (stale) {
@@ -178,7 +185,7 @@ final class GlobeView extends View {
                     logPace(took);
                     ui.removeCallbacks(nextFrame);
                     ui.postDelayed(nextFrame,
-                            Math.max(10, Orbit.frameMillis(lapSeconds) - took));
+                            Math.max(10, Orbit.frameMillis(lapSeconds, Look.isVector(drawStyle)) - took));
                 }
             });
         });
@@ -207,7 +214,7 @@ final class GlobeView extends View {
             int quarter = (step + 4) % 16;
             dy = (quarter < 8 ? quarter - 4 : 12 - quarter) * scale;
         }
-        destination.set(dx, dy, dx + shown.getWidth() * scale, dy + shown.getHeight() * scale);
+        destination.set(dx, dy, dx + shown.getWidth() * shownScale, dy + shown.getHeight() * shownScale);
         canvas.drawBitmap(shown, null, destination, paint);
     }
 
@@ -221,10 +228,11 @@ final class GlobeView extends View {
         return true;
     }
 
-    /** Switches between the usual picture and the dim one for a dark room. */
-    void setNight(boolean dark) {
-        if (night != dark) {
-            night = dark;
+    /** The style to draw in, and whether to hold its light down. */
+    void setLook(int newStyle, boolean newDim) {
+        if (style != newStyle || dim != newDim) {
+            style = newStyle;
+            dim = newDim;
             requestFrame();
         }
     }

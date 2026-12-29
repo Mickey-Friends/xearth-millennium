@@ -1,5 +1,6 @@
 /* JNI host for the shared frame API: renders into an Android bitmap. */
 #include "night.h"
+#include "tek.h"
 #include "xearth_render.h"
 #include <android/bitmap.h>
 #include <jni.h>
@@ -10,6 +11,21 @@ void sun_position(time_t, double *, double *);
 
 #define MAX_PLACES 24
 
+/* Keep in step with Look.java. */
+#define STYLE_CLASSIC 0
+#define STYLE_AMBER_NIGHT 1
+#define STYLE_AMBER_TEK 3
+#define TEK_DIM 0.36
+
+static void scale_light(XEarthFrame *frame, double by)
+{
+  unsigned char table[256];
+  for (int v = 0; v < 256; v++)
+    table[v] = (unsigned char) (v * by > 255 ? 255 : v * by);
+  for (size_t i = 0, n = frame->stride * frame->height; i < n; i++)
+    frame->pixels[i] = table[frame->pixels[i]];
+}
+
 /* The renderer keeps one global scene, and the viewer and the screen saver
  * can be alive in the same process. */
 static pthread_mutex_t renderer = PTHREAD_MUTEX_INITIALIZER;
@@ -19,7 +35,7 @@ Java_io_github_mickey_1friends_xearth_Renderer_render(
     JNIEnv *env, jclass cls, jobject bitmap, jboolean follow_sun,
     jdouble latitude, jdouble longitude, jdouble magnification, jint star_seed,
     jdoubleArray place_latitudes, jdoubleArray place_longitudes,
-    jobjectArray place_labels, jboolean night)
+    jobjectArray place_labels, jint style, jboolean dim)
 {
   AndroidBitmapInfo info;
   XEarthFrame frame = {0};
@@ -61,8 +77,15 @@ Java_io_github_mickey_1friends_xearth_Renderer_render(
   options.extra_marker_count = count;
 
   pthread_mutex_lock(&renderer);
-  if (night)
+  if (style == STYLE_CLASSIC)
   {
+    ok = xearth_render_frame(&options, &frame);
+    if (ok && dim)
+      scale_light(&frame, 0.30);
+  }
+  else
+  {
+    /* the other looks need the view and the sun spelled out */
     options.time = time(NULL);
     sun_position(options.time, &options.sun_latitude, &options.sun_longitude);
     options.fixed_sun = 1;
@@ -72,10 +95,16 @@ Java_io_github_mickey_1friends_xearth_Renderer_render(
       options.latitude = options.sun_latitude;
       options.longitude = options.sun_longitude;
     }
-    ok = xearth_night_frame(&options, &frame);
+    if (style == STYLE_AMBER_NIGHT)
+    {
+      ok = xearth_night_frame(&options, &frame);
+      if (ok && !dim)
+        scale_light(&frame, 1.7);
+    }
+    else
+      ok = xearth_tek_frame(&options, &frame, style == STYLE_AMBER_TEK,
+                            dim ? TEK_DIM : 1.0);
   }
-  else
-    ok = xearth_render_frame(&options, &frame);
   pthread_mutex_unlock(&renderer);
   for (int i = 0; i < count; i++)
     (*env)->ReleaseStringUTFChars(env, labels[i], markers[i].label);

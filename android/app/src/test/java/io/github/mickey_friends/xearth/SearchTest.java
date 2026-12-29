@@ -60,6 +60,14 @@ public class SearchTest {
     }
 
     @Test
+    public void look() {
+        assertEquals(false, Look.useDark("auto", false));
+        assertEquals(true, Look.useDark("auto", true));
+        assertEquals(true, Look.useDark("always", false));
+        assertEquals(false, Look.useDark("never", true));
+    }
+
+    @Test
     public void names() throws IOException {
         Places places;
         try (InputStream in = new FileInputStream("src/main/assets/places.tsv")) {

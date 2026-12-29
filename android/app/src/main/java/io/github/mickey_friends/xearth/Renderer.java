@@ -10,7 +10,7 @@ final class Renderer {
 
     static native boolean render(Bitmap target, boolean followSun,
             double latitude, double longitude, double magnification, int starSeed,
-            double[] placeLatitudes, double[] placeLongitudes, String[] placeLabels, boolean night);
+            double[] placeLatitudes, double[] placeLongitudes, String[] placeLabels, int style, boolean dim);
 
     /** Latitude and longitude, in degrees, of the point under the sun. */
     static native double[] sunPosition();

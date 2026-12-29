@@ -6,10 +6,11 @@ rest of this tree.
 - **Screen saver.** Settings > Display & touch > Screen saver, choose xearth.
   It orbits the globe, tilted 30 degrees, one lap every five minutes (or every
   minute, or held still under the sun: the card's settings), and ends on a touch.
-  In a dark room it turns to a dim amber globe without labels (also settable to
-  always or never). Android
-  starts it only while charging or docked, after the screen times out on its
-  own (not when you press Power).
+- **Looks.** Classic color, amber night, and green or amber "Tektronix" vector
+  drawings. Choose one for a lit room and one for a dark room (drawn dimmer);
+  the light sensor switches between them, or hold either one. The screen saver
+  and the viewer both follow. Set under "Looks and motion" in the app's menu, or
+  Customize on the screen saver's card.
 - **Viewer.** Open xearth. Drag to turn the globe, pinch to zoom, double tap to
   go back to following the sun.
 - **Buttons, bottom right.** Re-center returns to the sun view. The plus adds a

@@ -24,6 +24,7 @@ import java.nio.charset.StandardCharsets;
 /** The viewer: drag to turn the globe, pinch to zoom, double tap to reset. */
 public final class MainActivity extends Activity {
     private GlobeView globe;
+    private RoomLight light;
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -41,6 +42,20 @@ public final class MainActivity extends Activity {
         root.addView(menuButton());
         root.addView(cornerButtons());
         setContentView(root);
+        light = new RoomLight(this, globe);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // Also picks up a choice just made in the settings.
+        light.start();
+    }
+
+    @Override
+    protected void onPause() {
+        light.stop();
+        super.onPause();
     }
 
     private View menuButton() {
@@ -78,7 +93,7 @@ public final class MainActivity extends Activity {
                 return true;
             });
         }
-        menu.getMenu().add("Screen saver options").setOnMenuItemClickListener(item -> {
+        menu.getMenu().add("Looks and motion").setOnMenuItemClickListener(item -> {
             startActivity(new Intent(this, SaverSettings.class));
             return true;
         });
