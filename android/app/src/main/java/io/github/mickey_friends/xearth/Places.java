@@ -9,6 +9,7 @@ import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 /** Offline search by name. The file lists the largest places first. */
 final class Places {
@@ -49,9 +50,17 @@ final class Places {
         }
     }
 
+    private static final Pattern MARKS = Pattern.compile("\\p{M}");
+
+    /** Lower case without accents. Most names are ASCII and skip the slow part. */
     private static String fold(String s) {
-        return Normalizer.normalize(s, Normalizer.Form.NFD)
-                .replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT).trim();
+        for (int i = 0; i < s.length(); i++) {
+            if (s.charAt(i) > 127) {
+                s = MARKS.matcher(Normalizer.normalize(s, Normalizer.Form.NFD)).replaceAll("");
+                break;
+            }
+        }
+        return s.toLowerCase(Locale.ROOT).trim();
     }
 
     /**

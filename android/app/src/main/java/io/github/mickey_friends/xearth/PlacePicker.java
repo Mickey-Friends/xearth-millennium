@@ -74,7 +74,9 @@ final class PlacePicker {
         content.setPadding(pad, pad / 2, pad, 0);
         content.addView(query);
         content.addView(status);
-        content.addView(list);
+        float density = activity.getResources().getDisplayMetrics().density;
+        content.addView(list, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, Math.round(240 * density)));
 
         AlertDialog dialog = new AlertDialog.Builder(activity)
                 .setTitle("Add a place")
@@ -105,6 +107,19 @@ final class PlacePicker {
                         | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         dialog.show();
         query.requestFocus();
+        // Read the gazetteer while the person is still typing.
+        SEARCH.execute(this::load);
+    }
+
+    /** Runs on the search thread. */
+    private void load() {
+        if (places == null) {
+            try (InputStream in = activity.getAssets().open("places.tsv")) {
+                places = new Places(in);
+            } catch (IOException e) {
+                // Names find nothing; coordinates still work.
+            }
+        }
     }
 
     private void search(String text, ArrayAdapter<Choice> adapter, TextView status) {
@@ -120,19 +135,16 @@ final class PlacePicker {
             adapter.notifyDataSetChanged();
             return;
         }
+        if (text.trim().length() > 1) {
+            status.setText("Searching\u2026");
+        }
         SEARCH.execute(() -> {
+            load();
             List<Choice> found = new ArrayList<>();
-            try {
-                if (places == null) {
-                    try (InputStream in = activity.getAssets().open("places.tsv")) {
-                        places = new Places(in);
-                    }
-                }
+            if (places != null) {
                 for (Places.Place p : places.search(text, 30)) {
                     found.add(new Choice(p.title, p.label, p.latitude, p.longitude));
                 }
-            } catch (IOException e) {
-                // Leaves the list empty; coordinates still work.
             }
             activity.runOnUiThread(() -> {
                 if (request != latest) {
