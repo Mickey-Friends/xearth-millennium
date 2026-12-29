@@ -36,6 +36,11 @@ See [the manual source](xearth.man) for the rest of the options.
 To build only the frame renderer, use `-DXEARTH_BUILD_CLI=OFF`. It needs neither
 X11 nor libpng. See [DESIGN.md](DESIGN.md) for the frame API and regression tests.
 
+## macOS screensaver
+
+The optional native `.saver` bundle uses the same renderer without X11 or
+libpng. See [macOS build and install instructions](macos/README.md).
+
 ## History and license
 
 The root commit, tagged `upstream-1.1`, is the exact source tree from the
