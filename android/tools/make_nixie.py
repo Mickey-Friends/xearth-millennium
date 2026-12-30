@@ -213,22 +213,41 @@ def tube(lit, take):
     return np.clip(img, 0, 255)
 
 
-def lamps(on):
-    """The colon: two small neon lamps in a slim tube."""
+def lamps(take=None):
+    """The colon: two small neon lamps in a slim tube, lit for a `take`, or dark.
+
+    Lit, they glow as the digits do: a hot middle, a soft uneven sheath, and
+    light spilling into the air and onto the glass around them."""
     img = np.zeros((H, W, 3), np.float32)
     top = -104
     outline = [(-17, 142), (-17, top)] + arc(0, top, 17, 20, 180, 360, 16) + [(17, 142)]
-    core, halo = np.zeros((H, W), np.float32), np.zeros((H, W), np.float32)
-    for y in (-40, 40):
-        d = np.hypot(xx - HALF * S, yy - (y - TOP) * S)
-        core += mask(d, 9 * S)
-        halo += np.exp(-(d / (24 * S)) ** 2)
-    if on:
-        add(img, halo * 0.22, HAZE)
-        over(img, np.clip(core, 0, 1), ORANGE + (HOT - ORANGE) * 0.3)
+    energy, hot, haze = (np.zeros((H, W), np.float32) for _ in range(3))
+    core = energy.copy()
+    if take is not None:
+        rng = np.random.default_rng(200 + take)
+        na = noise(rng, round(21 * S / 1.5))
+        nc = noise(rng, round(4 * S / 1.5))
+        for y in (-40, 40):
+            d = np.hypot(xx - HALF * S, yy - (y - TOP) * S) / S
+            e = np.clip(0.75 + 0.5 * na, 0.7, 1.2) * (0.88 + 0.25 * nc)
+            energy = np.maximum(energy, np.exp(-(d / (13.5 * (1 + 0.3 * (na - 0.5)))) ** 4) * e)
+            hot = np.maximum(hot, np.exp(-(d / 7.5) ** 4) * e)
+            haze += np.where(d < 48, np.exp(-(d / 21) ** 2) - math.exp(-(48 / 21) ** 2), 0).clip(0)
+    else:
+        for y in (-40, 40):
+            core = np.maximum(core, mask(np.hypot(xx - HALF * S, yy - (y - TOP) * S), 8 * S))
+        add(img, core, rgb(26, 20, 17))
+    wide = gaussian_filter(energy, 20 * S / 1.5)
+    add(img, wide * 3.2, HAZE)
+    e = np.clip(energy, 0, 1.25)[..., None]
+    a = np.clip(e * 1.15, 0, 0.97)
+    img[:] = img * (1 - a) + a * ORANGE * np.minimum(e * 1.1, 1)
+    img += np.clip(hot, 0, 1)[..., None] * (HOT - ORANGE) * 0.8
+    add(img, haze * 0.48, rgb(255, 70, 22))
     over(img, draw(lambda d: d.rounded_rectangle([P(-23, 138), P(23, 184)], radius=6 * S * 2, fill=255)), rgb(11, 9, 9))
-    add(img, draw(lambda d: d.line([P(*p) for p in outline], fill=150, width=width(4), joint='curve')) * 0.55,
-        rgb(105, 80, 78))
+    lum = np.clip(wide * 4, 0, 1)
+    add(img, draw(lambda d: d.line([P(*p) for p in outline], fill=150, width=width(4), joint='curve'))
+        * (0.55 + lum * 0.8), rgb(115, 90, 86))
     return np.clip(img, 0, 255)
 
 
@@ -237,10 +256,11 @@ def save(name, a):
 
 
 OUT.mkdir(parents=True, exist_ok=True)
-dark, lamp_dark = tube(None, 0), lamps(False)
+dark, lamp_dark = tube(None, 0), lamps()
 save('dark', dark)
 save('lamp_dark', lamp_dark)
-save('lamp_lit', lamps(True) - lamp_dark)
+for take in range(TAKES):
+    save(f'lamp_lit_{take}', lamps(take) - lamp_dark)
 for c in SHAPES:
     for take in range(TAKES):
         save(f'{c}_{take}', tube(c, take) - dark)

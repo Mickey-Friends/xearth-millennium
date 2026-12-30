@@ -81,6 +81,14 @@ against burn-in, dims in a dark room, and can be turned off.
 `android/tools/make_nixie.py` draws the sprites and `NixieClock.java` puts them
 together.
 
+**The colon.** The last thing Mickey caught: "the colon dots don't have any
+Nixie glow." They were flat discs beside tubes full of light. They now have a hot
+middle, a soft halo and the same slow waver as the digits.
+
+![The colon before and after it was given a glow](images/colon-glow.jpg)
+
+*Mockup from the app's tube pictures: before and after.*
+
 ## Orange
 
 On the phone, the tubes outshone the globe: "the amber gets over shadowed by
@@ -109,7 +117,8 @@ classic are unchanged, and the tubes stay neon orange beside either.
 
 ## What has not been measured
 
-Battery use, heat and frame rate on a real phone. The tubes redraw about twenty
+Battery use, heat and frame rate. The looks were judged by eye on Mickey's
+phone, but none of those were measured there. The tubes redraw about twenty
 times a second.
 
 ## Credits

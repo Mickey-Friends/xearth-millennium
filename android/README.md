@@ -3,12 +3,28 @@
 One app, two ways to see the globe, both drawn by the same C renderer as the
 rest of this tree. [How the colors and styles were chosen](../docs/looks.md).
 
+## Install
+
+Download `xearth-1.1-android.apk` from
+[the latest Android release](https://github.com/Mickey-Friends/xearth/releases/tag/android-v1.1),
+open it on the phone and allow installing from that source when asked. Android
+8.0 or newer. It is not from the Play Store, so Play Protect may warn. The app
+asks for no permissions, network access included.
+
+If you had a test build, uninstall it first: the release is signed with a
+different key, and your choices and added places start fresh.
+
+## What is in it
+
 - **Clock.** The screen saver shows the time in four Nixie tubes, 24 hour, below
   the globe (beside it when the phone lies on its side). Turn it off with
-  Customize on the screen saver's card. `tools/make_nixie.py` draws the tubes.
+  Customize on the screen saver's card. `tools/make_nixie.py` draws the tubes and
+  the glowing colon lamps.
 - **Screen saver.** Settings > Display & touch > Screen saver, choose xearth.
-  It orbits the globe, tilted 30 degrees, one lap every five minutes (or every
-  minute, or held still under the sun: the card's settings), and ends on a touch.
+  It orbits the globe, tilted 30 degrees, one lap a minute (or every
+  five minutes, or held still under the sun: the card's settings), and ends on a touch.
+- **Defaults.** Classic color in a lit room, orange Tektronix in a dark one,
+  following the room's light, a one minute orbit and the clock on.
 - **Looks.** Classic color, orange night, and green or orange "Tektronix" vector
   drawings. Choose one for a lit room and one for a dark room (drawn dimmer);
   the light sensor switches between them, or hold either one. The screen saver
@@ -40,5 +56,11 @@ Needs JDK 17 and an Android SDK with platform 36, NDK 28.2 and CMake 3.22.1.
     sh gradlew assembleDebug
     adb install app/build/outputs/apk/debug/app-debug.apk
 
-Android 8.0 or newer. The license notices are inside the app under
-"About and licenses".
+A release build is signed only when the key is supplied from outside the tree:
+
+    XEARTH_KEYSTORE=/path/to/key.p12 XEARTH_KEYSTORE_PASSWORD_FILE=/path/to/pass \
+        sh gradlew assembleRelease
+
+The license notices are inside the app under "About and licenses". xearth may be
+used and shared for non-commercial and not-for-profit purposes only; see
+[LICENSE](../LICENSE).
