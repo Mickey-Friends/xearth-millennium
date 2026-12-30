@@ -70,14 +70,21 @@ try:
     assert app.poll() is None, "viewer exited"
 finally:
     app.kill()
-    # Small copies in the run's notes, readable without downloading anything.
-    for name in ("window", "dragged", "zoomed", "fullscreen"):
+    # A small contact sheet in the run's notes, readable without a download.
+    # A note holds 4 KB and a step ten notes, so it goes out in nine pieces.
+    sheet = Image.new("RGB", (900, 700))
+    for i, name in enumerate(("window", "dragged", "zoomed", "fullscreen")):
         path = out / (name + ".png")
         if path.exists():
             small = Image.open(path).convert("RGB")
-            small.thumbnail((560, 560))
-            data = io.BytesIO()
-            small.save(data, "JPEG", quality=60)
-            print(f"::notice title=shot {name}::"
-                  + base64.b64encode(data.getvalue()).decode())
+            small.thumbnail((450, 350))
+            sheet.paste(small, (450 * (i % 2), 350 * (i // 2)))
+    for quality in range(70, 4, -5):
+        data = io.BytesIO()
+        sheet.save(data, "JPEG", quality=quality, optimize=True)
+        text = base64.b64encode(data.getvalue()).decode()
+        if len(text) <= 9 * 4000:
+            break
+    for i in range(0, min(len(text), 9 * 4000), 4000):
+        print(f"::notice title=sheet {i // 4000}::{text[i:i + 4000]}")
 assert differing == 0, "picture differs from xearth 1.1"
