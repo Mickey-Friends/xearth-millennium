@@ -5,6 +5,10 @@
 One program, `xearth.exe`, with nothing to install. It draws with the original
 xearth renderer and follows the sun, redrawing every five minutes.
 
+Download `xearth-1.1-windows-x64.zip` from the
+[Windows release](https://github.com/Mickey-Friends/xearth-millennium/releases/tag/windows-v1.1),
+unzip it and run `xearth.exe`. It needs 64-bit Windows.
+
 | | |
 |---|---|
 | Drag | turn the globe |

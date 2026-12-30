@@ -10,7 +10,7 @@ xearth Millennium - Kirk Lauritz Johnson's xearth, the Earth as seen from space,
 
 - **Asked:** find the old xearth, the globe with cities plotted on it, then make its drawing code run on a phone, a Mac and more, from one cleaned-up core.
 - **Built:** the original renderer behind a small frame API, with a command line and X11 build, a macOS screensaver, an Android screen saver and viewer, and a Windows viewer.
-- **Status:** the [macOS](https://github.com/Mickey-Friends/xearth-millennium/releases/tag/macos-v1.1) and [Android](https://github.com/Mickey-Friends/xearth-millennium/releases/tag/android-v1.1) downloads are public. Windows builds and passes its automated checks, but no person has used it yet. Built December 29 to 30, 2026.
+- **Status:** the [macOS](https://github.com/Mickey-Friends/xearth-millennium/releases/tag/macos-v1.1), [Android](https://github.com/Mickey-Friends/xearth-millennium/releases/tag/android-v1.1) and [Windows](https://github.com/Mickey-Friends/xearth-millennium/releases/tag/windows-v1.1) downloads are public. The Windows one passes its automated checks, but no person has tried it yet. Built December 29 to 30, 2026.
 
 ![Emulator shots of the Android screen saver in several looks, its settings and its clock tubes](docs/images/android-emulator.jpg)
 
@@ -105,7 +105,7 @@ For building and checking I used a Linux sandbox, an Android emulator, GitHub's 
 
 **macOS.** Download the ZIP from the [macOS release](https://github.com/Mickey-Friends/xearth-millennium/releases/tag/macos-v1.1). The saver is not notarized, so macOS may block it at first. The [macOS notes](macos/README.md) walk through it.
 
-**Windows.** There is no public download yet. See [windows/](windows/README.md) to build it.
+**Windows.** Download the ZIP from the [Windows release](https://github.com/Mickey-Friends/xearth-millennium/releases/tag/windows-v1.1), unzip it and run `xearth.exe`. It is not code signed, so SmartScreen may warn. See [windows/](windows/README.md).
 
 **Linux and X11.**
 
@@ -164,7 +164,7 @@ TZ=UTC ./build-headless/xearth -png -size 800,600 -time 1734782400 \
 - **1989 to 1999:** Kirk Lauritz Johnson writes and releases xearth, up to version 1.1.
 - **Tuesday, December 29, 2026, just after midnight:** "Find the old xearth source code". Reference frames, the new core, headless PNG and the Mac screensaver follow before morning.
 - **Tuesday, December 29:** the Android viewer and screen saver, place search, the orbit, night looks, Tektronix vectors and the Nixie clock.
-- **Wednesday, December 30:** orange, a glowing colon, the Android release, the name xearth Millennium, the Windows viewer and the move into this fork.
+- **Wednesday, December 30:** orange, a glowing colon, the Android release, the name xearth Millennium, the Windows viewer and the move into this fork, then the Windows release.
 
 The commit tagged `upstream-1.1` is the exact source tree of the [xearth 1.1 release](https://xearth.org/). The original [README](README), [HISTORY](HISTORY) and [INSTALL](INSTALL) are untouched.
 

@@ -1,0 +1,56 @@
+name: Publish xearth Windows 1.1
+
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/windows-release.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          cmake -S . -B build -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release `
+            -DCMAKE_EXE_LINKER_FLAGS=-s -DXEARTH_BUILD_CLI=OFF `
+            -DXEARTH_BUILD_WINDOWS_VIEWER=ON -DBUILD_TESTING=OFF
+          cmake --build build
+      - name: Compare with xearth 1.1 and drive the window
+        run: |
+          pip install --quiet pillow
+          python windows/smoke.py build/windows/xearth.exe shots
+      - name: Package with the license notices, and publish
+        shell: bash
+        run: |
+          mkdir package
+          cp build/windows/xearth.exe package/
+          cp LICENSE package/LICENSE.txt
+          cp third_party/ADOBE-FONT-LICENSE.txt package/
+          cp windows/README.md package/README.txt
+          zip=xearth-1.1-windows-x64.zip
+          (cd package && 7z a -tzip "../$zip" . > /dev/null)
+          sha256sum "$zip" > "$zip.sha256"
+          cat > notes.md <<NOTES
+          First Windows release of xearth: the original 1.1 globe in a window. Drag to turn it, use the mouse wheel to zoom, double click to follow the sun again, F11 for full screen.
+
+          **Install:** download \`$zip\` below, unzip it and run \`xearth.exe\`. There is nothing to install. It is not code signed, so SmartScreen may warn: choose "More info", then "Run anyway".
+
+          This build passes automated checks on GitHub's Windows machines. No person has tried it yet, so reports are welcome.
+
+          **License:** xearth is by Kirk Lauritz Johnson; non-commercial and not-for-profit use only, see LICENSE.txt in the ZIP.
+
+          **SHA-256:** \`$(cut -d' ' -f1 "$zip.sha256")\`
+
+          Restored and ported by [Instinct](https://instinct.com/), with a happy human.
+          NOTES
+          gh release create windows-v1.1 "$zip" "$zip.sha256" --target "$GITHUB_SHA" \
+            --title "xearth 1.1 for Windows" --notes-file notes.md --latest=false
