@@ -1,4 +1,18 @@
-# xearth 1.1, restored
+# xearth Millennium
+
+xearth 1.1 carried into a new century: one renderer, the original's, with a
+home for each system.
+
+| System | Where | What you get |
+|---|---|---|
+| Linux and X11 | [linux/](linux/README.md) | the root window, or PNG files |
+| macOS | [macos/](macos/README.md) | screensaver |
+| Android | [android/](android/README.md) | screen saver and viewer |
+| Windows | [windows/](windows/README.md) | viewer (new, not yet tried by a person) |
+
+Shared by all of them: the renderer at the top of the tree, the
+[design notes](DESIGN.md), the [looks](docs/looks.md) and the fidelity tests in
+[tests/](tests).
 
 Kirk Lauritz Johnson's xearth draws the Earth as it looks from space. This is
 its original map and renderer, now with a CMake build and a PNG output that
@@ -39,20 +53,23 @@ X11 nor libpng. See [DESIGN.md](DESIGN.md) for the frame API and regression test
 ## macOS screensaver
 
 The optional native `.saver` bundle uses the same renderer without X11 or
-libpng. [Download the macOS ZIP from GitHub Releases](https://github.com/Mickey-Friends/xearth/releases),
+libpng. [Download the macOS ZIP from GitHub Releases](https://github.com/Mickey-Friends/xearth-millennium/releases),
 or see the [macOS build and install instructions](macos/README.md).
 
 ## Android
 
 A screen saver and viewer drawn by the same renderer: the classic globe, orange
 night and Tektronix vector looks, and a Nixie tube clock.
-[Download the APK](https://github.com/Mickey-Friends/xearth/releases/tag/android-v1.1).
+[Download the APK](https://github.com/Mickey-Friends/xearth-millennium/releases/tag/android-v1.1).
 See [android/README.md](android/README.md) to install or build it, and
 [how the colors and styles were chosen](docs/looks.md).
 
 ## History and license
 
-The root commit, tagged `upstream-1.1`, is the exact source tree from the
+This repository is a fork of Greg Hewgill's
+[collection of xearth releases](https://github.com/ghewgill/xearth). Our work
+starts from its "Version 1.1" commit, and his later additions stay on the
+`master` branch. The commit tagged `upstream-1.1` is the exact source tree from the
 [xearth 1.1 distribution](https://xearth.org/). The original [README](README),
 [HISTORY](HISTORY) and [INSTALL](INSTALL) describe the historical release;
 use this page for current build instructions.

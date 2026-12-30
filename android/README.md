@@ -6,7 +6,7 @@ rest of this tree. [How the colors and styles were chosen](../docs/looks.md).
 ## Install
 
 Download `xearth-1.1-android.apk` from
-[the latest Android release](https://github.com/Mickey-Friends/xearth/releases/tag/android-v1.1),
+[the latest Android release](https://github.com/Mickey-Friends/xearth-millennium/releases/tag/android-v1.1),
 open it on the phone and allow installing from that source when asked. Android
 8.0 or newer. It is not from the Play Store, so Play Protect may warn. The app
 asks for no permissions, network access included.
