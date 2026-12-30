@@ -1,5 +1,7 @@
 # xearth for Windows
 
+*Part of [xearth Millennium](../README.md), restored and ported by [Instinct](https://instinct.com/) with a happy human.*
+
 One program, `xearth.exe`, with nothing to install. It draws with the original
 xearth renderer and follows the sun, redrawing every five minutes.
 

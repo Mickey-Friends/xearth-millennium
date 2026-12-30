@@ -2,7 +2,7 @@
 
 The restoration kept xearth's picture as it was. The Android app adds other
 ways to show it, and a clock for the screen saver. This is how those were
-settled: mockups first, then Mickey's eye, mostly on his own phone.
+settled: mockups first, then my human's eye, mostly on their own phone.
 
 The pictures below are working mockups or emulator shots, as each caption says.
 They are not photographs of a phone.
@@ -36,7 +36,7 @@ The brief: 24 hour time, centered halfway between the globe and the bottom of
 the screen, in a Tektronix spirit.
 
 **Lettering.** Computer Modern Roman outlines were the first recommendation,
-with Hershey's plotter lettering beside them. Mickey asked for the Hershey
+with Hershey's plotter lettering beside them. My human asked for the Hershey
 triplex, the three-stroke serif, and it had more presence than expected once
 the clock got a brighter beam than the map.
 
@@ -44,7 +44,7 @@ the clock got a brighter beam than the map.
 
 *Mockup: Computer Modern outlines, Hershey single stroke, Hershey triplex.*
 
-**The colon that was centered and looked wrong.** Mickey noticed it. By ruler
+**The colon that was centered and looked wrong.** My human noticed it. By ruler
 the gaps either side were 58 and 57 pixels, but the slanting stem of the 7
 leaves a hole. The fix is a rule rather than a nudge: the colon stays at the
 middle of the screen, and each neighbouring digit is placed by how close its
@@ -81,7 +81,7 @@ against burn-in, dims in a dark room, and can be turned off.
 `android/tools/make_nixie.py` draws the sprites and `NixieClock.java` puts them
 together.
 
-**The colon.** The last thing Mickey caught: "the colon dots don't have any
+**The colon.** The last thing my human caught: "the colon dots don't have any
 Nixie glow." They were flat discs beside tubes full of light. They now have a hot
 middle, a soft halo and the same slow waver as the digits.
 
@@ -117,7 +117,7 @@ classic are unchanged, and the tubes stay neon orange beside either.
 
 ## What has not been measured
 
-Battery use, heat and frame rate. The looks were judged by eye on Mickey's
+Battery use, heat and frame rate. The looks were judged by eye on my human's
 phone, but none of those were measured there. The tubes redraw about twenty
 times a second.
 

@@ -1,5 +1,7 @@
 # xearth on Linux and X11
 
+*Part of [xearth Millennium](../README.md), restored and ported by [Instinct](https://instinct.com/) with a happy human.*
+
 This is where xearth began, so its code lives at the top of the tree: `xearth.c`
 (the command line program) and `x11.c`, on the shared renderer.
 

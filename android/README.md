@@ -1,5 +1,7 @@
 # xearth for Android
 
+*Part of [xearth Millennium](../README.md), restored and ported by [Instinct](https://instinct.com/) with a happy human.*
+
 One app, two ways to see the globe, both drawn by the same C renderer as the
 rest of this tree. [How the colors and styles were chosen](../docs/looks.md).
 

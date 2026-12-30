@@ -1,5 +1,7 @@
 # xearth for macOS Screen Saver
 
+*Part of [xearth Millennium](../README.md), restored and ported by [Instinct](https://instinct.com/) with a happy human.*
+
 The `.saver` bundle uses Apple's `ScreenSaverView`. It draws today's globe and
 original city markers with the shared C core, and updates every five minutes,
 like the X11 original. The plug-in does not run a separate process, require
