@@ -8,7 +8,7 @@ final class Look {
     static final int AMBER_TEK = 3;
 
     static final String[] NAMES =
-            {"Classic color", "Amber night", "Green Tektronix", "Amber Tektronix"};
+            {"Classic color", "Orange night", "Green Tektronix", "Orange Tektronix"};
 
     static boolean isVector(int style) {
         return style == GREEN_TEK || style == AMBER_TEK;

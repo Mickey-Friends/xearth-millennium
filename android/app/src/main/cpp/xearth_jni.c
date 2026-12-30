@@ -16,6 +16,7 @@ void sun_position(time_t, double *, double *);
 #define STYLE_AMBER_NIGHT 1
 #define STYLE_AMBER_TEK 3
 #define TEK_DIM 0.36
+#define ORANGE_DIM 0.62   /* orange carries less light than green or amber */
 
 static void scale_light(XEarthFrame *frame, double by)
 {
@@ -98,12 +99,13 @@ Java_io_github_mickey_1friends_xearth_Renderer_render(
     if (style == STYLE_AMBER_NIGHT)
     {
       ok = xearth_night_frame(&options, &frame);
-      if (ok && !dim)
-        scale_light(&frame, 1.7);
+      if (ok)
+        scale_light(&frame, dim ? 1.3 : 1.7);
     }
     else
       ok = xearth_tek_frame(&options, &frame, style == STYLE_AMBER_TEK,
-                            dim ? TEK_DIM : 1.0, drawn);
+                            dim ? (style == STYLE_AMBER_TEK ? ORANGE_DIM : TEK_DIM) : 1.0,
+                            drawn);
   }
   pthread_mutex_unlock(&renderer);
   for (int i = 0; i < count; i++)

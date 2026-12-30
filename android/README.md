@@ -9,7 +9,7 @@ rest of this tree.
 - **Screen saver.** Settings > Display & touch > Screen saver, choose xearth.
   It orbits the globe, tilted 30 degrees, one lap every five minutes (or every
   minute, or held still under the sun: the card's settings), and ends on a touch.
-- **Looks.** Classic color, amber night, and green or amber "Tektronix" vector
+- **Looks.** Classic color, orange night, and green or orange "Tektronix" vector
   drawings. Choose one for a lit room and one for a dark room (drawn dimmer);
   the light sensor switches between them, or hold either one. The screen saver
   and the viewer both follow. Set under "Looks and motion" in the app's menu, or

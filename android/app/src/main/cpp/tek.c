@@ -19,12 +19,15 @@ typedef struct {
   double dot;               /* size of the hot spot at a sharp corner */
   double tolerance;         /* how far a stroke may cut across the coast */
   double ground[3], phosphor[3], wash[3];
+  double hot[3];            /* what the brightest spots run toward */
+  double beam;              /* how much fatter than the green tube's */
 } Look;
 
 static const Look GREEN = { 0.48, 0.9, 1.3,
-  { 1, 7, 5 }, { 90, 250, 190 }, { 8, 26, 20 } };
-static const Look AMBER = { 0.22, 1.4, 2.4,
-  { 5, 3, 0 }, { 255, 172, 40 }, { 0, 0, 0 } };
+  { 1, 7, 5 }, { 90, 250, 190 }, { 8, 26, 20 }, { 172.5, 252.5, 222.5 }, 1.0 };
+/* The orange of the clock's Nixie tubes. */
+static const Look ORANGE = { 0.40, 1.4, 2.4,
+  { 5, 2, 0 }, { 255, 116, 34 }, { 0, 0, 0 }, { 255, 196, 120 }, 1.25 };
 
 typedef struct {
   unsigned char *level;
@@ -343,7 +346,7 @@ int xearth_tek_frame(const XEarthOptions *o, XEarthFrame *frame,
                      int amber, double gain, double drawn)
 {
   int w = o->width, h = o->height;
-  const Look *look = amber ? &AMBER : &GREEN;
+  const Look *look = amber ? &ORANGE : &GREEN;
   Tube tube;
   List list = {0};
 
@@ -377,7 +380,7 @@ int xearth_tek_frame(const XEarthOptions *o, XEarthFrame *frame,
   tube.w = w;
   tube.h = h;
   tube.size = size;
-  tube.core = size > 0.7 ? 0.75 * size : 0.5;
+  tube.core = (size > 0.7 ? 0.75 * size : 0.5) * look->beam;
 
   double total = 0;
   for (size_t i = 0; i < list.count; i++)
@@ -425,7 +428,7 @@ int xearth_tek_frame(const XEarthOptions *o, XEarthFrame *frame,
     for (int k = 0; k < 3; k++)
     {
       double c = gain * (look->ground[k] + look->phosphor[k] * v / 255
-                         + hot * (255 - look->phosphor[k]) * 0.5);
+                         + hot * (look->hot[k] - look->phosphor[k]));
       table[v][k] = (unsigned char) (c > 255 ? 255 : c);
     }
   }

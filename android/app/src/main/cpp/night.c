@@ -93,12 +93,13 @@ int xearth_night_frame(const XEarthOptions *o, XEarthFrame *frame)
               coast = 1;
           }
         level = shade * (here == LAND ? 0.42 : 0.13);
-        if (coast && level < 70)
-          level = 70;
+        if (coast && level < 85)
+          level = 85;
       }
+      /* the orange of the clock's Nixie tubes */
       p[0] = (unsigned char) (level * 1.25 * 0.67);
-      p[1] = (unsigned char) (level * 0.68 * 0.67);
-      p[2] = (unsigned char) (level * 0.08 * 0.67);
+      p[1] = (unsigned char) (level * 0.57 * 0.67);
+      p[2] = (unsigned char) (level * 0.16 * 0.67);
     }
   }
 
@@ -115,8 +116,8 @@ int xearth_night_frame(const XEarthOptions *o, XEarthFrame *frame)
       continue;
     unsigned char *p = frame->pixels + (size_t) y * frame->stride + 3*x;
     p[0] = 75;
-    p[1] = 44;
-    p[2] = 8;
+    p[1] = 34;
+    p[2] = 10;
     placed++;
   }
   free(kind);
