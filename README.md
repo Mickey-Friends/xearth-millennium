@@ -45,8 +45,9 @@ or see the [macOS build and install instructions](macos/README.md).
 ## Android
 
 A screen saver and viewer drawn by the same renderer: the classic globe, orange
-night and Tektronix vector looks, and a Nixie tube clock. See
-[android/README.md](android/README.md) to build it, and
+night and Tektronix vector looks, and a Nixie tube clock.
+[Download the APK](https://github.com/Mickey-Friends/xearth/releases/tag/android-v1.1).
+See [android/README.md](android/README.md) to install or build it, and
 [how the colors and styles were chosen](docs/looks.md).
 
 ## History and license

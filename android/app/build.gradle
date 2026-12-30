@@ -19,7 +19,7 @@ android {
         applicationId "io.github.mickey_friends.xearth"
         minSdk 26
         targetSdk 36
-        versionCode 11
+        versionCode 13
         versionName "1.1"
         externalNativeBuild {
             // Optimized even in debug builds; the renderer is slow at -O0.
@@ -33,6 +33,24 @@ android {
         cmake {
             path "src/main/cpp/CMakeLists.txt"
             version "3.22.1"
+        }
+    }
+    // The release key is never in the tree. Without it the release build is left unsigned.
+    def releaseKey = System.getenv("XEARTH_KEYSTORE")
+    if (releaseKey) {
+        def password = file(System.getenv("XEARTH_KEYSTORE_PASSWORD_FILE")).text.trim()
+        signingConfigs {
+            release {
+                storeFile file(releaseKey)
+                storePassword password
+                keyAlias "xearth"
+                keyPassword password
+            }
+        }
+        buildTypes {
+            release {
+                signingConfig signingConfigs.release
+            }
         }
     }
     compileOptions {

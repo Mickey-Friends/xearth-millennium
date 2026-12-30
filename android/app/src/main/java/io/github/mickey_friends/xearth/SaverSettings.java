@@ -20,7 +20,8 @@ import java.util.concurrent.Executors;
 
 /** How the globe looks in a lit and a dark room, and how the screen saver moves. */
 public final class SaverSettings extends Activity {
-    private static final int DEFAULT_LAP = 300;
+    private static final int SLOW_LAP = 300;
+    private static final int DEFAULT_LAP = 60;
     static final String NIGHT_AUTO = "auto";
     static final String NIGHT_ALWAYS = "always";
     static final String NIGHT_NEVER = "never";
@@ -46,7 +47,7 @@ public final class SaverSettings extends Activity {
     }
 
     static int style(Context context, boolean dark) {
-        return dark ? store(context).getInt("darkStyle", Look.AMBER_NIGHT)
+        return dark ? store(context).getInt("darkStyle", Look.AMBER_TEK)
                 : store(context).getInt("litStyle", Look.CLASSIC);
     }
 
@@ -82,7 +83,7 @@ public final class SaverSettings extends Activity {
 
         heading(page, "Screen saver motion");
         RadioGroup motion = new RadioGroup(this);
-        int[] laps = {DEFAULT_LAP, 60, 0};
+        int[] laps = {SLOW_LAP, DEFAULT_LAP, 0};
         String[] names = {"Slow orbit, one lap in 5 minutes",
                 "Quick orbit, one lap in 1 minute", "Still, under the sun"};
         for (int i = 0; i < laps.length; i++) {
