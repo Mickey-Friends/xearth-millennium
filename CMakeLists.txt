@@ -8,6 +8,13 @@ option(XEARTH_BUILD_CLI "Build the xearth command line program" ON)
 option(XEARTH_X11 "Include the X11 backend in the command line program" ON)
 option(XEARTH_BUILD_MACOS_SAVER "Build the native macOS screensaver bundle" OFF)
 
+option(XEARTH_BUILD_WINDOWS_VIEWER "Build the Windows viewer (MinGW)" OFF)
+
+if(WIN32 AND NOT MSVC)
+  # xearth 1.1 counts on u_char and random(); see windows/compat.h.
+  add_compile_options("SHELL:-include ${CMAKE_CURRENT_SOURCE_DIR}/windows/compat.h")
+endif()
+
 function(xearth_c_settings target)
   target_compile_definitions(${target} PRIVATE _DEFAULT_SOURCE _DARWIN_C_SOURCE)
   if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang|AppleClang")
@@ -23,6 +30,9 @@ set_target_properties(xearth_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_include_directories(xearth_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(xearth_core PUBLIC m)
 xearth_c_settings(xearth_core)
+if(WIN32)
+  target_sources(xearth_core PRIVATE windows/random.c)
+endif()
 
 if(XEARTH_BUILD_CLI)
   find_package(PNG 1.6 REQUIRED)
@@ -63,6 +73,10 @@ if(BUILD_TESTING)
       message(STATUS "Golden image tests disabled: install Python 3 and Pillow")
     endif()
   endif()
+endif()
+
+if(XEARTH_BUILD_WINDOWS_VIEWER)
+  add_subdirectory(windows)
 endif()
 
 if(XEARTH_BUILD_MACOS_SAVER)
