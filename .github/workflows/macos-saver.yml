@@ -1,0 +1,69 @@
+name: macOS screensaver
+on:
+  push:
+    branches: [main]
+    paths:
+      - '**.c'
+      - '**.h'
+      - '**/CMakeLists.txt'
+      - 'CMakeLists.txt'
+      - 'macos/**'
+      - 'LICENSE'
+      - 'third_party/**'
+      - '.github/workflows/macos-saver.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  saver:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    steps:
+      - name: Check out the public source
+        run: |
+          git init --quiet
+          git fetch --quiet --depth=1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout --quiet --detach FETCH_HEAD
+      - name: Configure for the native SDK
+        run: |
+          set -o pipefail
+          sw_vers
+          uname -m
+          cmake -S . -B build-saver -DCMAKE_BUILD_TYPE=Release -DXEARTH_BUILD_CLI=OFF -DXEARTH_BUILD_MACOS_SAVER=ON 2>&1 | tee "$RUNNER_TEMP/xearth.log"
+      - name: Build and check the bundle layout
+        run: |
+          set -o pipefail
+          {
+            cmake --build build-saver --parallel &&
+            plutil -lint build-saver/screensaver/xearth.saver/Contents/Info.plist &&
+            file build-saver/screensaver/xearth.saver/Contents/MacOS/xearth &&
+            test -f build-saver/screensaver/xearth.saver/Contents/MacOS/xearth
+          } 2>&1 | tee "$RUNNER_TEMP/xearth.log"
+      - name: Load the bundle and render into an off-screen bitmap
+        run: |
+          set -o pipefail
+          ctest --test-dir build-saver --verbose 2>&1 | tee "$RUNNER_TEMP/xearth.log"
+      - name: Report build and test diagnostics
+        if: failure()
+        run: |
+          python3 - <<'PYCODE'
+          import os
+          from pathlib import Path
+
+          log = Path(os.environ["RUNNER_TEMP"]) / "xearth.log"
+          if log.exists():
+              lines = log.read_text(errors="replace").splitlines()
+              key = ("error:", "CMake Error", "Error at", "Could NOT", "Undefined symbols",
+                     "Could not", "Missing ", "Expected ", "test failed")
+              selected = [line for line in lines if any(word in line for word in key)]
+              # GitHub public check annotations make failures visible without
+              # asking readers to sign in just to see their compiler error.
+              message = "\n".join((selected[:15] or lines[-12:])).replace(os.environ["GITHUB_WORKSPACE"] + "/", "")
+              print("::error::" + message.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A"))
+          PYCODE

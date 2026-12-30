@@ -1,0 +1,78 @@
+name: Publish xearth macOS 1.1
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/macos-release.yml]
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: Standard hosted macOS runner
+        type: choice
+        options: [macos-26-intel, macos-15-intel, macos-15]
+        default: macos-26-intel
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    if: github.repository_id == 1518075658
+    runs-on: ${{ inputs.runner || 'macos-26-intel' }}
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Check whether the release already exists
+        id: existing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          repo=${{ github.repository }}
+          if gh release view macos-v1.1 --repo "$repo" --json url --jq .url; then
+            echo 'published=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Check out the release tag
+        if: steps.existing.outputs.published != 'true'
+        run: |
+          git init --quiet
+          git fetch --quiet --depth=1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" refs/tags/macos-v1.1
+          git checkout --quiet --detach FETCH_HEAD
+      - name: Build the universal bundle
+        if: steps.existing.outputs.published != 'true'
+        run: |
+          cmake -S . -B build-saver -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 '-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64' \
+            -DXEARTH_BUILD_CLI=OFF -DXEARTH_BUILD_MACOS_SAVER=ON
+          cmake --build build-saver --parallel
+          saver=build-saver/screensaver/xearth.saver
+          plutil -lint "$saver/Contents/Info.plist"
+          lipo "$saver/Contents/MacOS/xearth" -verify_arch arm64 x86_64
+          codesign --force --sign - --timestamp=none "$saver"
+          codesign --verify --strict "$saver"
+          ctest --test-dir build-saver --output-on-failure
+      - name: Verify the downloadable ZIP
+        if: steps.existing.outputs.published != 'true'
+        run: |
+          mkdir -p dist "$RUNNER_TEMP/xearth-release-verify"
+          archive=xearth-1.1-macos-universal.zip
+          ditto -c -k --keepParent build-saver/screensaver/xearth.saver "dist/$archive"
+          ditto -x -k "dist/$archive" "$RUNNER_TEMP/xearth-release-verify"
+          installed="$RUNNER_TEMP/xearth-release-verify/xearth.saver"
+          codesign --verify --strict "$installed"
+          lipo "$installed/Contents/MacOS/xearth" -verify_arch arm64 x86_64
+          cmp LICENSE "$installed/Contents/Resources/LICENSE"
+          cmp third_party/ADOBE-FONT-LICENSE.txt "$installed/Contents/Resources/ADOBE-FONT-LICENSE.txt"
+          "$PWD/build-saver/macos/test_saver" "$installed"
+          (cd dist && shasum -a 256 "$archive" > "$archive.sha256")
+      - name: Publish the GitHub release
+        if: steps.existing.outputs.published != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          repo=${{ github.repository }}
+          gh release create macos-v1.1 \
+            dist/xearth-1.1-macos-universal.zip \
+            dist/xearth-1.1-macos-universal.zip.sha256 \
+            --repo "$repo" --verify-tag \
+            --title 'xearth 1.1 macOS screensaver' \
+            --notes 'Universal macOS screensaver for Apple Silicon and Intel, built for macOS 15 or later. The bundle is ad-hoc signed, not Developer ID-signed or notarized. See macos/README.md for installation and the original license notices.'

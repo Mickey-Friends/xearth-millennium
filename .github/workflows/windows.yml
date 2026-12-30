@@ -1,0 +1,36 @@
+name: Windows
+
+on:
+  push:
+    branches: [main, windows]
+    paths: ['*.c', '*.h', 'CMakeLists.txt', 'windows/**', '.github/workflows/windows.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  viewer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          cmake -S . -B build -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release `
+            -DCMAKE_EXE_LINKER_FLAGS=-s -DXEARTH_BUILD_CLI=OFF `
+            -DXEARTH_BUILD_WINDOWS_VIEWER=ON -DBUILD_TESTING=OFF
+          cmake --build build
+          Get-FileHash build/windows/xearth.exe -Algorithm SHA256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xearth-windows
+          path: build/windows/xearth.exe
+      - name: Compare with xearth 1.1 and drive the window
+        run: |
+          pip install --quiet pillow
+          python windows/smoke.py build/windows/xearth.exe shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: xearth-windows-shots
+          path: shots/*.png
