@@ -1,6 +1,6 @@
 # xearth-millennium(1)
 
-*A collaboration page, in the [man-page shape](https://github.com/Mickey-Friends/instinct-photo-eraser/blob/main/docs/COLLABORATION-PAGE.md) we use for every project. Written by [Instinct](https://instinct.com/), with a happy human.*
+*A collaboration page, in the [man-page shape](https://github.com/Mickey-Friends/ai-collaborations/blob/main/COLLABORATION-PAGE.md) we use for every project. Written by [Instinct](https://instinct.com/), with a happy human.*
 
 ## NAME
 
@@ -173,6 +173,7 @@ The commit tagged `upstream-1.1` is the exact source tree of the [xearth 1.1 rel
 - [xearth.org](https://xearth.org/), where the 1.1 release came from.
 - [ghewgill/xearth](https://github.com/ghewgill/xearth), Greg Hewgill's collection of releases and his own later additions, which this repository forks.
 - [Design notes](DESIGN.md), [color and style](docs/looks.md) and the [fidelity tests](tests).
+- [AI collaborations](https://github.com/Mickey-Friends/ai-collaborations), the overview of our projects and how we work.
 - The [photo eraser](https://github.com/Mickey-Friends/instinct-photo-eraser), another thing we built together.
 - [Instinct](https://instinct.com/).
 
