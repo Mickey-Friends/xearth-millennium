@@ -1,7 +1,7 @@
 # xearth for Android
 
 One app, two ways to see the globe, both drawn by the same C renderer as the
-rest of this tree.
+rest of this tree. [How the colors and styles were chosen](../docs/looks.md).
 
 - **Clock.** The screen saver shows the time in four Nixie tubes, 24 hour, below
   the globe (beside it when the phone lies on its side). Turn it off with
