@@ -1,5 +1,7 @@
 """CI check of the built viewer: pixels against xearth 1.1, then the window."""
+import base64
 import ctypes
+import io
 import os
 from pathlib import Path
 import subprocess
@@ -68,4 +70,14 @@ try:
     assert app.poll() is None, "viewer exited"
 finally:
     app.kill()
+    # Small copies in the run's notes, readable without downloading anything.
+    for name in ("window", "dragged", "zoomed", "fullscreen"):
+        path = out / (name + ".png")
+        if path.exists():
+            small = Image.open(path).convert("RGB")
+            small.thumbnail((560, 560))
+            data = io.BytesIO()
+            small.save(data, "JPEG", quality=60)
+            print(f"::notice title=shot {name}::"
+                  + base64.b64encode(data.getvalue()).decode())
 assert differing == 0, "picture differs from xearth 1.1"
