@@ -132,7 +132,13 @@ final class NixieClock {
         place(x, y, unit);
         put(canvas, "lamp_dark", room);
         float lamps = Math.max(0, Math.min(1, (now - began - 1700) / 250f));
-        put(canvas, "lamp_lit", room * lamps * (0.86f + 0.14f * random.nextFloat()));
+        /* Their glow crawls and wavers like the digits'. */
+        double phase = now / 420.0;
+        int take = (int) (phase % TAKES);
+        float mix = (float) (phase - Math.floor(phase));
+        float level = room * lamps * (0.9f + 0.1f * random.nextFloat());
+        put(canvas, "lamp_lit_" + take, level * (1 - mix));
+        put(canvas, "lamp_lit_" + (take + 1) % TAKES, level * mix);
     }
 
     /** Blacks out what a tube stands in front of, so no star shines through. */
