@@ -1,0 +1,201 @@
+package io.github.mickey_friends.xearth;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.widget.CheckBox;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/** How the globe looks in a lit and a dark room, and how the screen saver moves. */
+public final class SaverSettings extends Activity {
+    private static final int DEFAULT_LAP = 300;
+    static final String NIGHT_AUTO = "auto";
+    static final String NIGHT_ALWAYS = "always";
+    static final String NIGHT_NEVER = "never";
+
+    private final ExecutorService pictures = Executors.newSingleThreadExecutor();
+    private float density;
+
+    private static SharedPreferences store(Context context) {
+        return context.getSharedPreferences("saver", Context.MODE_PRIVATE);
+    }
+
+    static int lapSeconds(Context context) {
+        return store(context).getInt("lapSeconds", DEFAULT_LAP);
+    }
+
+    /** Which of the two choices to show: the room's, or one held. */
+    static String nightMode(Context context) {
+        return store(context).getString("night", NIGHT_AUTO);
+    }
+
+    static boolean clock(Context context) {
+        return store(context).getBoolean("nixieClock", true);
+    }
+
+    static int style(Context context, boolean dark) {
+        return dark ? store(context).getInt("darkStyle", Look.AMBER_NIGHT)
+                : store(context).getInt("litStyle", Look.CLASSIC);
+    }
+
+    @Override
+    protected void onCreate(Bundle saved) {
+        super.onCreate(saved);
+        density = getResources().getDisplayMetrics().density;
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        int pad = dp(16);
+        page.setPadding(pad, pad, pad, pad);
+
+        heading(page, "Lit room");
+        styleRow(page, "Lit room", "litStyle", false);
+        heading(page, "Dark room");
+        styleRow(page, "Dark room", "darkStyle", true);
+
+        heading(page, "Which to show");
+        RadioGroup which = new RadioGroup(this);
+        String[] modes = {NIGHT_AUTO, NIGHT_NEVER, NIGHT_ALWAYS};
+        String[] labels = {"Follow the room's light", "Always the lit-room choice",
+                "Always the dark-room choice"};
+        for (int i = 0; i < modes.length; i++) {
+            String mode = modes[i];
+            RadioButton button = choice(which, 101 + i, labels[i]);
+            button.setOnClickListener(
+                    view -> store(this).edit().putString("night", mode).apply());
+            if (mode.equals(nightMode(this))) {
+                which.check(101 + i);
+            }
+        }
+        page.addView(which);
+
+        heading(page, "Screen saver motion");
+        RadioGroup motion = new RadioGroup(this);
+        int[] laps = {DEFAULT_LAP, 60, 0};
+        String[] names = {"Slow orbit, one lap in 5 minutes",
+                "Quick orbit, one lap in 1 minute", "Still, under the sun"};
+        for (int i = 0; i < laps.length; i++) {
+            int lap = laps[i];
+            RadioButton button = choice(motion, i + 1, names[i]);
+            button.setOnClickListener(
+                    view -> store(this).edit().putInt("lapSeconds", lap).apply());
+            if (lap == lapSeconds(this)) {
+                motion.check(i + 1);
+            }
+        }
+        page.addView(motion);
+
+        heading(page, "Screen saver clock");
+        CheckBox clock = new CheckBox(this);
+        clock.setText("Nixie tube clock, 24 hour");
+        clock.setTextSize(17);
+        clock.setMinHeight(dp(48));
+        clock.setChecked(clock(this));
+        clock.setOnCheckedChangeListener(
+                (view, on) -> store(this).edit().putBoolean("nixieClock", on).apply());
+        page.addView(clock);
+
+        TextView note = new TextView(this);
+        note.setText("On a Pixel, turn off Screen saver > Low light mode, "
+                + "or its clock takes over in the dark.");
+        note.setPadding(0, pad, 0, 0);
+        page.addView(note);
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFitsSystemWindows(true);
+        scroll.addView(page);
+        setContentView(scroll);
+    }
+
+    @Override
+    protected void onDestroy() {
+        pictures.shutdownNow();
+        super.onDestroy();
+    }
+
+    private int dp(int value) {
+        return Math.round(value * density);
+    }
+
+    /** Four small pictures, each drawn by the renderer itself. */
+    private void styleRow(LinearLayout page, String room, String key, boolean dim) {
+        LinearLayout row = new LinearLayout(this);
+        LinearLayout[] cells = new LinearLayout[Look.NAMES.length];
+        int chosen = style(this, dim);
+        for (int i = 0; i < cells.length; i++) {
+            int style = i;
+            LinearLayout cell = new LinearLayout(this);
+            cell.setOrientation(LinearLayout.VERTICAL);
+            cell.setPadding(dp(3), dp(3), dp(3), dp(3));
+            cell.setContentDescription(room + ": " + Look.NAMES[i]);
+            cell.setClickable(true);
+            cell.setFocusable(true);
+            ImageView picture = new ImageView(this);
+            picture.setAdjustViewBounds(true);
+            picture.setBackgroundColor(0xff000000);
+            TextView name = new TextView(this);
+            name.setText(Look.NAMES[i]);
+            name.setTextSize(12);
+            name.setGravity(Gravity.CENTER);
+            name.setLines(2);
+            cell.addView(picture, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, dp(80)));
+            cell.addView(name);
+            cells[i] = cell;
+            cell.setOnClickListener(view -> {
+                store(this).edit().putInt(key, style).apply();
+                mark(cells, style);
+            });
+            row.addView(cell, new LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+            pictures.execute(() -> {
+                Bitmap bitmap = Bitmap.createBitmap(360, 360, Bitmap.Config.ARGB_8888);
+                if (Renderer.render(bitmap, false, 25, -85, 1, 1990,
+                        new double[0], new double[0], new String[0], style, dim, -1)) {
+                    runOnUiThread(() -> picture.setImageBitmap(bitmap));
+                }
+            });
+        }
+        mark(cells, chosen);
+        page.addView(row);
+    }
+
+    private void mark(LinearLayout[] cells, int chosen) {
+        for (int i = 0; i < cells.length; i++) {
+            GradientDrawable border = new GradientDrawable();
+            border.setCornerRadius(dp(6));
+            border.setStroke(dp(2), i == chosen ? 0xff8ab4f8 : 0x00000000);
+            cells[i].setBackground(border);
+            cells[i].setSelected(i == chosen);
+        }
+    }
+
+    private void heading(LinearLayout into, String text) {
+        TextView heading = new TextView(this);
+        heading.setText(text);
+        heading.setTextSize(20);
+        heading.setPadding(0, dp(14), 0, dp(6));
+        into.addView(heading);
+    }
+
+    private RadioButton choice(RadioGroup into, int id, String text) {
+        RadioButton button = new RadioButton(this);
+        button.setId(id);
+        button.setText(text);
+        button.setTextSize(17);
+        button.setMinHeight(dp(48));
+        into.addView(button);
+        return button;
+    }
+}

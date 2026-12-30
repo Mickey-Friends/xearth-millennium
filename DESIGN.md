@@ -44,7 +44,9 @@ This is a source-level boundary, not a stable binary ABI. Call serially:
 The API covers common frame options, not the full CLI or X resource database.
 Bad dimensions or invalid fixed coordinates return failure without changing
 an existing frame. The original fatal allocation and internal error behavior
-remains. Android is separate work. The optional macOS host uses this API without
+remains. The [Android app](android/README.md) renders through this API, and
+recolors or redraws the map for its other looks in `android/app/src/main/cpp`
+(see [color and style](docs/looks.md)). The optional macOS host uses this API without
 linking the PNG or X11 backends; see [macOS build and test instructions](macos/README.md).
 
 The screensaver's `ScreenSaverView` is a thin owner of a cached Quartz image.

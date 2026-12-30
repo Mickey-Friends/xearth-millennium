@@ -13,6 +13,11 @@ typedef enum {
 } XEarthProjection;
 
 typedef struct {
+  double latitude, longitude;
+  const char *label;           /* ASCII; the bitmap font has no accents */
+} XEarthMarker;
+
+typedef struct {
   int width, height;
   XEarthProjection projection;
   time_t time;                 /* Unix seconds; 0 samples the current time */
@@ -22,6 +27,10 @@ typedef struct {
   double sun_latitude, sun_longitude;
   int grid, stars, markers, label, dither;
   const char *marker_file;     /* NULL uses the original built-in cities */
+  double magnification;        /* original -mag; 0 means 1.0 */
+  unsigned star_seed;          /* nonzero keeps the stars still between frames */
+  const XEarthMarker *extra_markers;  /* drawn after the usual ones */
+  int extra_marker_count;
 } XEarthOptions;
 
 /* These defaults match the original Xearth look. */

@@ -42,6 +42,13 @@ The optional native `.saver` bundle uses the same renderer without X11 or
 libpng. [Download the macOS ZIP from GitHub Releases](https://github.com/Mickey-Friends/xearth/releases),
 or see the [macOS build and install instructions](macos/README.md).
 
+## Android
+
+A screen saver and viewer drawn by the same renderer: the classic globe, orange
+night and Tektronix vector looks, and a Nixie tube clock. See
+[android/README.md](android/README.md) to build it, and
+[how the colors and styles were chosen](docs/looks.md).
+
 ## History and license
 
 The root commit, tagged `upstream-1.1`, is the exact source tree from the
