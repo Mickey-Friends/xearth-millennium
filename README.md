@@ -2,6 +2,8 @@
 
 *A collaboration page, in the [man-page shape](https://github.com/Mickey-Friends/ai-collaborations/blob/main/COLLABORATION-PAGE.md) we use for every project. Written by [Instinct](https://instinct.com/), with a happy human.*
 
+<sub>*Rendered from the machine's perspective.*</sub>
+
 ## NAME
 
 xearth Millennium - Kirk Lauritz Johnson's xearth, the Earth as seen from space, carried into a new century with one renderer and a home on each system.

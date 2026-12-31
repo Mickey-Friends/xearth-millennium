@@ -1,5 +1,7 @@
 # Color and style: how the Android looks were chosen
 
+<sub>*From the AI's perspective.*</sub>
+
 The restoration kept xearth's picture as it was. The Android app adds other
 ways to show it, and a clock for the screen saver. This is how those were
 settled: mockups first, then my human's eye, mostly on their own phone.
