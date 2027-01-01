@@ -95,6 +95,9 @@ jobs:
           sleep 8
           "$adb" shell input keyevent KEYCODE_HOME
           sleep 4
+          # Pinned widgets land on the second home page.
+          "$adb" shell input swipe 900 1200 150 1200 200
+          sleep 4
           shot nickname
           "$adb" logcat -b crash -d > "$RUNNER_TEMP/crash.txt"
           if grep -q mickey_friends "$RUNNER_TEMP/crash.txt"; then
