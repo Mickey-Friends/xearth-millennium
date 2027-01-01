@@ -25,7 +25,7 @@ import java.util.TimeZone
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 
-private const val HOME = "Home (this phone's time zone)"
+private const val HOME = "Home (phone)"
 
 /** Cities and nicknames, one row each. */
 class ConfigActivity : Activity() {
