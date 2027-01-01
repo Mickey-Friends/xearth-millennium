@@ -77,7 +77,7 @@ abstract class ClockWidget(private val across: Boolean, private val until: Boole
             until -> contentHeight / count
             else -> minOf(contentHeight / count, 44f)
         }
-        val height = (if (across) rowHeight else rowHeight * count) + 2 * pad
+        val height = if (across) rowHeight + 2 * pad else size.height.value
         val box = GlanceModifier.fillMaxWidth().height(height.dp).background(card)
             .cornerRadius(if (across) 14.dp else 20.dp).padding(horizontal = 4.dp, vertical = pad.dp).clickable(open)
         val timeSize = clockSize(context, layout, rowWidth, rowHeight)
@@ -89,8 +89,21 @@ abstract class ClockWidget(private val across: Boolean, private val until: Boole
             Column(box.padding(horizontal = 10.dp)) {
                 val first = if (until) soonest(places, home, now) else -1
                 places.forEachIndexed { i, place ->
-                    val row = if (until) GlanceModifier.defaultWeight() else GlanceModifier.height(rowHeight.dp)
-                    AndroidRemoteViews(cell(context, place, layout, i == first, timesBright, home, now, timeSize), row.fillMaxWidth())
+                    val view = cell(context, place, layout, i == first, timesBright, home, now, timeSize)
+                    if (until) {
+                        AndroidRemoteViews(view, GlanceModifier.defaultWeight().fillMaxWidth())
+                    } else {
+                        val row = GlanceModifier.height(rowHeight.dp).fillMaxWidth()
+                        if (i == places.lastIndex) {
+                            AndroidRemoteViews(view, row)
+                        } else {
+                            // The first N-1 containers share all space above the last row.
+                            // Their rows sit at the top, so any extra room falls between cities.
+                            Column(GlanceModifier.defaultWeight().fillMaxWidth()) {
+                                AndroidRemoteViews(view, row)
+                            }
+                        }
+                    }
                 }
             }
         }
