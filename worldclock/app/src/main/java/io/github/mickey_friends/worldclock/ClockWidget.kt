@@ -46,28 +46,47 @@ abstract class ClockWidget(private val across: Boolean, private val until: Boole
     @Composable
     private fun Clocks(context: Context, places: List<Place>) {
         val open = actionStartActivity(Intent().setComponent(ComponentName(context, ConfigActivity::class.java)))
-        val box = GlanceModifier.fillMaxSize().background(card).cornerRadius(20.dp).padding(8.dp).clickable(open)
+        val box = GlanceModifier.fillMaxSize().background(card).cornerRadius(20.dp).padding(horizontal = 4.dp, vertical = 6.dp).clickable(open)
         if (across) {
             Row(box) {
                 places.forEach { AndroidRemoteViews(cell(context, it), GlanceModifier.defaultWeight().fillMaxHeight()) }
             }
         } else {
-            Column(box.padding(horizontal = 12.dp)) {
+            Column(box.padding(horizontal = 10.dp)) {
                 places.forEach { AndroidRemoteViews(cell(context, it), GlanceModifier.defaultWeight().fillMaxWidth()) }
             }
         }
     }
 
-    private fun cell(context: Context, place: Place): RemoteViews {
-        val home = ZoneId.systemDefault()
-        val zone = place.zoneId(home)
-        val views = RemoteViews(context.packageName, if (across) R.layout.cell_across else if (until) R.layout.cell_until else R.layout.cell_down)
-        if (until) views.setTextViewText(R.id.until, phrase(next(place, zone, Instant.now())))
-        views.setTextViewText(R.id.name, place.name)
-        views.setTextViewText(R.id.offset, offset(zone, home, Instant.now()))
-        for (clock in intArrayOf(R.id.time, R.id.ampm, R.id.day)) views.setString(clock, "setTimeZone", zone.id)
-        return views
+    private fun cell(context: Context, place: Place): RemoteViews = cell(
+        context, place,
+        if (across) R.layout.cell_across else if (until) R.layout.cell_until else R.layout.cell_down,
+    )
+}
+
+/**
+ * One place, drawn with one of the three cell layouts. Each line shrinks to the
+ * room it is given, so a small widget gets small type rather than broken words.
+ */
+internal fun cell(context: Context, place: Place, layout: Int): RemoteViews {
+    val home = ZoneId.systemDefault()
+    val zone = place.zoneId(home)
+    val now = Instant.now()
+    val views = RemoteViews(context.packageName, layout)
+    views.setTextViewText(R.id.name, place.name)
+    // The offset travels inside the clock's own pattern, so one line holds it all.
+    val away = offset(zone, home, now)
+    val tail = "EEE" + if (away.isEmpty()) "" else " '$away'"
+    val until = layout == R.layout.cell_until
+    views.setCharSequence(R.id.day, "setFormat12Hour", if (until) "h:mm a $tail" else "a $tail")
+    views.setCharSequence(R.id.day, "setFormat24Hour", if (until) "HH:mm $tail" else tail)
+    views.setString(R.id.day, "setTimeZone", zone.id)
+    if (until) {
+        views.setTextViewText(R.id.until, phrase(next(place, zone, now)))
+    } else {
+        views.setString(R.id.time, "setTimeZone", zone.id)
     }
+    return views
 }
 
 class HorizontalClock : ClockWidget(true)

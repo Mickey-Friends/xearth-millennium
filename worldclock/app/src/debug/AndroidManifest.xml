@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- For the build's own check: the widgets at small, fixed sizes. -->
+        <activity android:name=".FitActivity" android:exported="true" />
+    </application>
+</manifest>

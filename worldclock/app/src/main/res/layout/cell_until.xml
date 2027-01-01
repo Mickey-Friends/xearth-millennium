@@ -1,19 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent"
-    android:orientation="vertical" android:gravity="center_vertical">
-    <TextView android:id="@+id/until" android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:maxLines="1" android:ellipsize="end" android:textSize="18sp" android:textColor="#FFFFFF" />
-    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal">
-        <TextView android:id="@+id/name" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:maxLines="1" android:textSize="12sp" android:textColor="#B8C4D6" android:paddingEnd="6dp" />
-        <TextClock android:id="@+id/time" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:format12Hour="h:mm" android:format24Hour="HH:mm" android:textSize="12sp" android:textColor="#8090A8" />
-        <TextClock android:id="@+id/ampm" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:format12Hour=" a" android:format24Hour="" android:textSize="12sp" android:textColor="#8090A8" />
-        <TextClock android:id="@+id/day" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:paddingStart="6dp" android:format12Hour="EEE" android:format24Hour="EEE" android:textSize="12sp" android:textColor="#8090A8" />
-        <TextView android:id="@+id/offset" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:paddingStart="6dp" android:textSize="12sp" android:textColor="#8090A8" />
-    </LinearLayout>
+    android:orientation="vertical" android:paddingTop="3dp" android:paddingBottom="3dp">
+    <TextView android:id="@+id/name" android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="2.6" android:gravity="start|center_vertical" android:maxLines="1" android:ellipsize="end"
+        android:includeFontPadding="false" android:textColor="#B8C4D6" android:autoSizeTextType="uniform"
+        android:autoSizeMinTextSize="8dp" android:autoSizeMaxTextSize="13dp" android:autoSizeStepGranularity="1px" />
+    <TextView android:id="@+id/until" android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="4" android:gravity="start|center_vertical" android:maxLines="1" android:ellipsize="end"
+        android:includeFontPadding="false" android:textColor="#FFFFFF" android:autoSizeTextType="uniform"
+        android:autoSizeMinTextSize="8dp" android:autoSizeMaxTextSize="19dp" android:autoSizeStepGranularity="1px" />
+    <TextClock android:id="@+id/day" android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="2.6" android:gravity="start|center_vertical" android:maxLines="1" android:ellipsize="end"
+        android:includeFontPadding="false" android:textColor="#8090A8" android:autoSizeTextType="uniform"
+        android:autoSizeMinTextSize="7dp" android:autoSizeMaxTextSize="12dp" android:autoSizeStepGranularity="1px" android:format12Hour="h:mm a EEE" android:format24Hour="HH:mm EEE" />
 </LinearLayout>
