@@ -4,23 +4,34 @@ import android.app.Activity
 import android.graphics.Color
 import android.os.Bundle
 import android.widget.LinearLayout
+import android.widget.TextClock
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 /** The three widgets at the sizes seen on a real phone, and one tighter still. */
 class FitActivity : Activity() {
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
+        val home = ZoneId.of("America/Detroit")
+        val now = Instant.parse("2027-01-01T10:30:00Z")
         val places = listOf(
-            Place(""), Place("Pacific/Honolulu"), Place("Europe/London", "Uncle Bob"), Place("Africa/Addis_Ababa"),
+            Place("", "Home"), Place("Pacific/Honolulu", "HNL"), Place("Europe/London", "LHR"),
+            Place("Pacific/Pago_Pago", "PPG"), Place("Pacific/Kiritimati", "CXI"),
         )
+        val format = DateTimeFormatter.ofPattern("HH:mm")
         fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
         fun card(width: Int, height: Int, layout: Int, across: Boolean, bright: Boolean = true) = LinearLayout(this).apply {
             orientation = if (across) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
             setBackgroundColor(Color.rgb(16, 22, 34))
             setPadding(dp(if (across) 4 else 10), dp(6), dp(if (across) 4 else 10), dp(6))
-            val first = soonest(places, java.time.ZoneId.systemDefault(), java.time.Instant.now())
+            val first = soonest(places, home, now)
             places.forEachIndexed { i, place ->
                 val until = layout == R.layout.cell_until
-                val view = cell(context, place, layout, until && i == first, bright).apply(context, this)
+                val view = cell(context, place, layout, until && i == first, bright, home, now).apply(context, this)
+                // The debug fixture shows a fixed instant, including both sides of the date line.
+                val shown = "'${format.format(now.atZone(place.zoneId(home)))}'"
+                view.findViewById<TextClock>(R.id.time).apply { format12Hour = shown; format24Hour = shown }
                 addView(
                     view,
                     if (across) LinearLayout.LayoutParams(0, -1, 1f) else LinearLayout.LayoutParams(-1, 0, 1f),
