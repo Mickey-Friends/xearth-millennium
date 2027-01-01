@@ -7,12 +7,13 @@ rest of this tree. [How the colors and styles were chosen](../docs/looks.md).
 
 ## Install
 
-Download `xearth-1.3-android.apk` from
-[the latest Android release](https://github.com/Mickey-Friends/xearth-millennium/releases/tag/android-v1.3),
+Download `xearth-1.4-android.apk` from
+[the latest Android release](https://github.com/Mickey-Friends/xearth-millennium/releases/tag/android-v1.4),
 open it on the phone and allow installing from that source when asked. Android
 8.0 or newer. It is not from the Play Store, so Play Protect may warn. The app
 asks for one permission, network access,
-and uses it only if you turn satellites, Starlink or planes on.
+and uses it only if you turn satellites, Starlink, planes or one of the other
+fed layers on.
 
 If you had a test build, uninstall it first: the release is signed with a
 different key, and your choices and added places start fresh.
@@ -57,6 +58,19 @@ different key, and your choices and added places start fresh.
   circles about 460 km in radius, so you see planes around your added places and
   ten busy cities, **not the whole world**. Fetched every 20 minutes while on
   screen, at most 450 requests a day; planes glide along their course between.
+- **More on the globe.** Each off by default, each with its own shape so they
+  read apart even in the one-color looks:
+
+  | Layer | Shape | From |
+  | --- | --- | --- |
+  | Earthquakes, magnitude 2.5+, past day | ring, bigger for stronger | USGS, public domain |
+  | Storms | hurricane sign and track dots | NASA EONET |
+  | Wildfires | solid triangle | NASA EONET (a partial list, mostly US) |
+  | Ships, Finnish waters only | hollow box | Fintraffic / digitraffic.fi, CC BY 4.0 |
+  | Trains, Finland only | two short rails | Fintraffic / digitraffic.fi, CC BY 4.0 |
+  | Sun, Moon, planets | disc with rays, crescent, named diamonds | calculated on the phone |
+
+  The Sun, Moon and planets are marked where they are straight overhead.
 - **Viewer.** Open xearth. Drag to turn the globe, pinch to zoom, double tap to
   go back to following the sun.
 - **Buttons, bottom right.** Re-center returns to the sun view. The plus adds a

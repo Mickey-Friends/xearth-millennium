@@ -50,6 +50,17 @@ public final class SaverSettings extends Activity {
         return store(context).getInt("stars", SKY_REAL);
     }
 
+    /** Which of the other layers are on, a bit each, in Layers' order. */
+    static int layers(Context context) {
+        int on = 0;
+        for (int i = 0; i < Layers.KEYS.length; i++) {
+            if (store(context).getBoolean(Layers.KEYS[i], false)) {
+                on |= 1 << i;
+            }
+        }
+        return on;
+    }
+
     static boolean starlink(Context context) {
         return store(context).getBoolean("starlink", false);
     }
@@ -193,6 +204,27 @@ public final class SaverSettings extends Activity {
         });
         describeFlights(flights, planes(this));
 
+        heading(page, "More on the globe");
+        for (int i = 0; i < Layers.KEYS.length; i++) {
+            int layer = i;
+            CheckBox box = new CheckBox(this);
+            box.setText(Layers.NAMES[i]);
+            box.setTextSize(17);
+            box.setMinHeight(dp(48));
+            box.setChecked(store(this).getBoolean(Layers.KEYS[i], false));
+            page.addView(box);
+            TextView about = new TextView(this);
+            about.setText(Layers.ABOUT[i]);
+            page.addView(about);
+            box.setOnCheckedChangeListener((view, on) -> {
+                store(this).edit().putBoolean(Layers.KEYS[layer], on).apply();
+                if (on) {
+                    Layers.refresh(this, 1 << layer, () -> about.setText(
+                            Layers.ABOUT[layer] + " " + Layers.status(this, layer)));
+                }
+            });
+        }
+
         ScrollView scroll = new ScrollView(this);
         scroll.setFitsSystemWindows(true);
         scroll.addView(page);
@@ -273,7 +305,7 @@ public final class SaverSettings extends Activity {
                 Bitmap bitmap = Bitmap.createBitmap(360, 360, Bitmap.Config.ARGB_8888);
                 if (Renderer.render(bitmap, false, 25, -85, 1, 1990,
                         new double[0], new double[0], new String[0], style, dim, -1,
-                        SKY_OLD_SCHOOL, false, false, false, null)) {
+                        SKY_OLD_SCHOOL, false, false, false, 0, null)) {
                     runOnUiThread(() -> picture.setImageBitmap(bitmap));
                 }
             });

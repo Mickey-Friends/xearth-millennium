@@ -212,6 +212,10 @@ final class GlobeView extends View {
             reused = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
             buffers[buffer] = reused;
         }
+        final int layers = SaverSettings.layers(getContext());
+        if (layers != 0) {
+            Layers.refresh(getContext(), layers, null);
+        }
         final Bitmap frame = reused;
         final int[] found = crossings[buffer];
         found[0] = 0;
@@ -220,7 +224,7 @@ final class GlobeView extends View {
             boolean ok = Renderer.render(frame, followTheSun, viewLatitude, viewLongitude,
                     magnification, starSeed,
                     places.latitudes, places.longitudes, places.labels, drawStyle, drawDim,
-                    drawn, sky, satellites, planes, starlink, found);
+                    drawn, sky, satellites, planes, starlink, layers, found);
             long took = SystemClock.elapsedRealtime() - began;
             ui.post(() -> {
                 rendering = false;
@@ -232,7 +236,8 @@ final class GlobeView extends View {
                 }
                 if (stale) {
                     requestFrame();
-                } else if ((lapSeconds > 0 || Look.isVector(drawStyle) || satellites || planes || starlink)
+                } else if ((lapSeconds > 0 || Look.isVector(drawStyle) || satellites || planes || starlink
+                        || layers != 0)
                         && isAttachedToWindow() && getWindowVisibility() == VISIBLE) {
                     // A vector picture never rests: the beam keeps going round.
                     if (lapSeconds > 0 && !writing) {

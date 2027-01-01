@@ -108,11 +108,13 @@ public final class MainActivity extends Activity {
         });
         menu.getMenu().add("About and licenses").setOnMenuItemClickListener(item -> {
             new AlertDialog.Builder(this)
-                    .setTitle("xearth 1.3")
+                    .setTitle("xearth 1.4")
                     .setMessage(asset("LICENSE") + "\n\n" + asset("ADOBE-FONT-LICENSE.txt")
                             + "\n\n" + asset("HYG-LICENSE.txt")
                             + "\n\nSatellite orbits: CelesTrak (celestrak.org)."
                             + "\nPlanes: adsb.lol and its contributors, ODbL 1.0."
+                            + "\nEarthquakes: USGS. Storms and wildfires: NASA EONET."
+                            + "\nShips and trains: Fintraffic / digitraffic.fi, CC BY 4.0."
                             + "\n\nPlace names: GeoNames (geonames.org), CC BY 4.0."
                             + "\n\nRestored and ported by Instinct (instinct.com), "
                             + "with a happy human.")

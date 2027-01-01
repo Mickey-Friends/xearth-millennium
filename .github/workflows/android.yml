@@ -290,7 +290,7 @@ jobs:
             "$adb" shell wm dismiss-keyguard
             "$adb" shell input keyevent KEYCODE_HOME
             "$adb" shell am force-stop "$app"
-            printf '<map><int name="stars" value="2" /><boolean name="satellites" value="true" /><boolean name="planes" value="true" /><boolean name="starlink" value="true" /><int name="lapSeconds" value="%s" /><string name="night">%s</string></map>' "${2:-60}" "$1" |
+            printf '<map><int name="stars" value="2" /><boolean name="satellites" value="true" /><boolean name="planes" value="true" /><boolean name="starlink" value="true" /><boolean name="quakes" value="true" /><boolean name="storms" value="true" /><boolean name="fires" value="true" /><boolean name="ships" value="true" /><boolean name="trains" value="true" /><boolean name="planets" value="true" /><int name="lapSeconds" value="%s" /><string name="night">%s</string></map>' "${2:-60}" "$1" |
               "$adb" shell "run-as $app sh -c 'cat > shared_prefs/saver.xml'"
           }
           sky never
@@ -320,7 +320,7 @@ jobs:
           "$adb" shell input swipe 540 1900 540 300 300
           sleep 3
           shot sky_settings
-          echo "::notice title=satellites::$("$adb" logcat -d -s xearth | grep -E 'satellites:|planes:' | tail -n 7 | sed 's/^.*xearth *: //' | tr '\n' ';')"
+          echo "::notice title=satellites::$("$adb" logcat -d -s xearth | grep -E 'satellites:|planes:|layers:' | tail -n 14 | sed 's/^.*xearth *: //' | tr '\n' ';')"
           "$adb" logcat -b crash -d > "$RUNNER_TEMP/crash.txt"
           if [ -s "$RUNNER_TEMP/crash.txt" ]; then
             head -n 30 "$RUNNER_TEMP/crash.txt" | sed 's/^/crashlog: /'

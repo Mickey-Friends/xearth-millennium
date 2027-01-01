@@ -12,7 +12,10 @@ final class Renderer {
             double latitude, double longitude, double magnification, int starSeed,
             double[] placeLatitudes, double[] placeLongitudes, String[] placeLabels, int style, boolean dim,
             double drawn, int sky, boolean satellites, boolean planes, boolean starlink,
-            int[] crosses);
+            int layers, int[] crosses);
+
+    /** Quakes and the like: latitude, longitude, size and flag of each. */
+    static native void setItems(int kind, float[] values);
 
     /** The Starlink fleet's orbits, laid out as for setSatellites. */
     static native void setStarlink(double[] elements, int[] numbers);

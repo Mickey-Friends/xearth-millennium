@@ -90,6 +90,28 @@ int main(void)
   for (size_t i = 0; i < 100 * 300; i++)
     assert(!small.pixels[i]);
   free(small.pixels);
+  /* a quake facing us is a ring round its place; one behind is not drawn */
+  XEarthFrame disc = { 100, 100, 300, calloc(100, 300) };
+  XEarthView face = { 0, 0, 1, 1798761600 };
+  XEarthItem quake = { 0, 0, 5, 0 };
+  xearth_sky_items(&disc, &face, XEARTH_QUAKES, &quake, 1, NULL, 1);
+  assert(disc.pixels[50 * 300 + 3 * (50 + 6)] > 200);
+  assert(!disc.pixels[50 * 300 + 150]);
+  memset(disc.pixels, 0, 100 * 300);
+  quake.longitude = 180;
+  xearth_sky_items(&disc, &face, XEARTH_QUAKES, &quake, 1, NULL, 1);
+  for (size_t i = 0; i < 100 * 300; i++)
+    assert(!disc.pixels[i]);
+  free(disc.pixels);
+
+  /* 2027-01-01 00:00 UTC against PyEphem (apparent, equator of date) */
+  double overhead[XEARTH_BODIES][2];
+  xearth_bodies(1798761600, overhead);
+  static const double WANT[XEARTH_BODIES][2] = {
+    { -23.036, -179.199 }, { -13.825, 100.633 }, { -24.782, -179.511 }, { -15.367, 131.555 }, { 10.897, 62.245 }, { 13.576, 48.575 }, { 1.047, -91.803 } };
+  for (int n = 0; n < XEARTH_BODIES; n++)
+    assert(fabs(overhead[n][0] - WANT[n][0]) < 0.6 &&
+           fabs(remainder(overhead[n][1] - WANT[n][1], 360)) < 0.6);
   puts("sky: ok");
   return 0;
 }

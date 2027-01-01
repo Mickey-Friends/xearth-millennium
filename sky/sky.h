@@ -83,4 +83,30 @@ void xearth_sky_planes(XEarthFrame *frame, const XEarthView *view,
                        const XEarthPlane *planes, int count,
                        const unsigned char *tint, int dot);
 
+/* Things on the ground. size is a quake's magnitude; flag marks a quake less
+ * than an hour old, or where a storm is now (others are its track). */
+typedef struct {
+  float latitude, longitude, size, flag;
+} XEarthItem;
+
+enum { XEARTH_QUAKES, XEARTH_STORMS, XEARTH_FIRES, XEARTH_SHIPS,
+       XEARTH_TRAINS, XEARTH_KINDS };
+
+/* One kind of thing, each with its own shape, so that they can be told apart
+ * in the one-color looks too. */
+void xearth_sky_items(XEarthFrame *frame, const XEarthView *view, int kind,
+                      const XEarthItem *items, int count,
+                      const unsigned char *tint, int dot);
+
+enum { XEARTH_SUN, XEARTH_MOON, XEARTH_MERCURY, XEARTH_VENUS, XEARTH_MARS,
+       XEARTH_JUPITER, XEARTH_SATURN, XEARTH_BODIES };
+
+/* Where on Earth each body is straight overhead: latitude and longitude,
+ * good to a fraction of a degree. */
+void xearth_bodies(time_t time, double overhead[XEARTH_BODIES][2]);
+
+/* Marks those places. */
+void xearth_sky_bodies(XEarthFrame *frame, const XEarthView *view,
+                       const unsigned char *tint, int dot);
+
 #endif

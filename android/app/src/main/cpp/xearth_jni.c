@@ -23,6 +23,7 @@ void sun_position(time_t, double *, double *);
 #define SKY_REAL 2
 #define MAX_SATELLITES 400
 #define MAX_PLANES 2000
+#define MAX_ITEMS 1200
 #define MAX_SWARM 16000
 #define SWARM_SECONDS 10
 #define TEK_DIM 0.36
@@ -41,6 +42,8 @@ static XEarthElements satellite[MAX_SATELLITES];
 static int satellite_count;
 static XEarthPlane plane[MAX_PLANES];
 static int plane_count;
+static XEarthItem item[XEARTH_KINDS][MAX_ITEMS];
+static int item_count[XEARTH_KINDS];
 static XEarthElements swarm[MAX_SWARM];
 static float swarm_at[3 * MAX_SWARM];
 static int swarm_count;
@@ -74,7 +77,7 @@ Java_io_github_mickey_1friends_xearth_Renderer_render(
     jdoubleArray place_latitudes, jdoubleArray place_longitudes,
     jobjectArray place_labels, jint style, jboolean dim, jdouble drawn,
     jint sky, jboolean satellites, jboolean planes, jboolean starlink,
-    jintArray crosses)
+    jint layers, jintArray crosses)
 {
   AndroidBitmapInfo info;
   XEarthFrame frame = {0};
@@ -178,6 +181,15 @@ Java_io_github_mickey_1friends_xearth_Renderer_render(
       place_swarm(options.time);
       xearth_sky_swarm(&frame, &view, swarm_at, swarm_count, tint, dot);
     }
+    /* bit k of layers: kind k; the bit past the kinds: Sun, Moon and planets */
+    static const int ORDER[XEARTH_KINDS] = { XEARTH_SHIPS, XEARTH_TRAINS,
+        XEARTH_FIRES, XEARTH_QUAKES, XEARTH_STORMS };
+    for (int k = 0; k < XEARTH_KINDS; k++)
+      if (layers & (1 << ORDER[k]))
+        xearth_sky_items(&frame, &view, ORDER[k], item[ORDER[k]],
+                         item_count[ORDER[k]], tint, dot);
+    if (layers & (1 << XEARTH_KINDS))
+      xearth_sky_bodies(&frame, &view, tint, dot);
     if (planes)
       xearth_sky_planes(&frame, &view, plane, plane_count, tint, dot);
     if (satellites)
@@ -312,5 +324,22 @@ Java_io_github_mickey_1friends_xearth_Renderer_setPlanes(
     plane[i] = (XEarthPlane) { v[0], v[1], v[2], v[3], v[4] };
   }
   plane_count = count;
+  pthread_mutex_unlock(&renderer);
+}
+
+/* Four numbers a thing, in the order of XEarthItem. */
+JNIEXPORT void JNICALL
+Java_io_github_mickey_1friends_xearth_Renderer_setItems(
+    JNIEnv *env, jclass cls, jint kind, jfloatArray values)
+{
+  (void) cls;
+  if (kind < 0 || kind >= XEARTH_KINDS)
+    return;
+  int count = (*env)->GetArrayLength(env, values) / 4;
+  if (count > MAX_ITEMS)
+    count = MAX_ITEMS;
+  pthread_mutex_lock(&renderer);
+  (*env)->GetFloatArrayRegion(env, values, 0, 4 * count, (jfloat *) item[kind]);
+  item_count[kind] = count;
   pthread_mutex_unlock(&renderer);
 }
