@@ -149,10 +149,12 @@ static void word(XEarthFrame *frame, int x, int y, const char *text,
   }
 }
 
-void xearth_sky_satellites(XEarthFrame *frame, const XEarthView *view,
-                           const XEarthElements *elements, int count,
-                           const unsigned char *tint, int dot)
+int xearth_sky_satellites(XEarthFrame *frame, const XEarthView *view,
+                          const XEarthElements *elements, int count,
+                          const unsigned char *tint, int dot,
+                          XEarthMark *marks)
 {
+  int shown = 0;
   double right[3], up[3], out[3];
   double color[3] = { 255, 240, 150 };
   double radius = globe(frame, view);
@@ -177,20 +179,86 @@ void xearth_sky_satellites(XEarthFrame *frame, const XEarthView *view,
     const char *name = elements[n].number == 25544 ? "ISS" :
                        elements[n].number == 48274 ? "CSS" : NULL;
     int arm = name ? 2 : 1;
-    block(frame, x - arm * dot, y, dot, color, 1);
-    block(frame, x + arm * dot, y, dot, color, 1);
-    block(frame, x, y - arm * dot, dot, color, 1);
-    block(frame, x, y + arm * dot, dot, color, 1);
-    if (name)
-    {
-      for (int i = -1; i <= 1; i++)
+    if (marks)
+      marks[shown] = (XEarthMark) { x, y, arm, elements[n].number };
+    else
+      for (int i = -arm; i <= arm; i++)
       {
         block(frame, x + i * dot, y, dot, color, 1);
         block(frame, x, y + i * dot, dot, color, 1);
       }
+    shown++;
+    if (name)
       word(frame, x + 4 * dot, y - 3 * dot, name, color, dot);
-    }
-    else
-      block(frame, x, y, dot, color, 1);
+  }
+  return shown;
+}
+
+int xearth_plane_at(const XEarthPlane *plane, double t,
+                    double *latitude, double *longitude, double *track)
+{
+  double age = t - plane->time;
+  if (age > 25 * 60 || age < -60)
+    return 0;
+  double d = plane->speed * (age > 0 ? age : 0) / 6371000.0;
+  double lat = plane->latitude * RADIANS, lon = plane->longitude * RADIANS;
+  double course = plane->track * RADIANS;
+  double z = sin(lat) * cos(d) + cos(lat) * sin(d) * cos(course);
+  double to = asin(z > 1 ? 1 : z < -1 ? -1 : z);
+  double turned = atan2(sin(course) * sin(d) * cos(lat),
+                        cos(d) - sin(lat) * z);
+  *latitude = to / RADIANS;
+  *longitude = remainder((lon + turned) / RADIANS, 360);
+  /* the heading drifts along a great circle: take it from the far end */
+  *track = d > 1e-9 ?
+    fmod(atan2(sin(turned) * cos(lat),
+               -cos(to) * sin(lat) + sin(to) * cos(lat) * cos(turned))
+         / RADIANS + 360, 360) : plane->track;
+  return 1;
+}
+
+/* Satellites are gold crosses and stars are dots; planes are small pale blue
+ * strokes, bright at the nose and fading astern, lying along their course. */
+void xearth_sky_planes(XEarthFrame *frame, const XEarthView *view,
+                       const XEarthPlane *planes, int count,
+                       const unsigned char *tint, int dot)
+{
+  double right[3], up[3], out[3];
+  double color[3] = { 150, 235, 255 };
+  double radius = globe(frame, view);
+  axes(view, 0, right, up, out);              /* fixed to the ground */
+  if (tint)
+    for (int i = 0; i < 3; i++)
+      color[i] = tint[i];
+
+  for (int n = 0; n < count; n++)
+  {
+    double lat, lon, track;
+    if (!xearth_plane_at(&planes[n], (double) view->time, &lat, &lon, &track))
+      continue;
+    lat *= RADIANS;
+    lon *= RADIANS;
+    track *= RADIANS;
+    double p[3] = { cos(lat) * cos(lon), cos(lat) * sin(lon), sin(lat) };
+    if (dot3(p, out) < 0.02)
+      continue;                               /* over the horizon */
+    double north[3] = { -sin(lat) * cos(lon), -sin(lat) * sin(lon), cos(lat) };
+    double east[3] = { -sin(lon), cos(lon), 0 };
+    double ahead[3];
+    for (int i = 0; i < 3; i++)
+      ahead[i] = north[i] * cos(track) + east[i] * sin(track);
+    double dx = dot3(ahead, right), dy = -dot3(ahead, up);
+    double length = hypot(dx, dy);
+    if (length < 1e-6)
+      continue;
+    dx /= length;
+    dy /= length;
+    double px = frame->width / 2.0 + dot3(p, right) * radius;
+    double py = frame->height / 2.0 - dot3(p, up) * radius;
+    static const double FADE[] = { 0.85, 0.6, 0.4, 0.22 };
+    for (int i = 0; i < 4; i++)
+      block(frame, (int) floor(px - i * dx * dot - dot / 2.0 + 0.5),
+            (int) floor(py - i * dy * dot - dot / 2.0 + 0.5), dot,
+            color, FADE[i]);
   }
 }

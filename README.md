@@ -12,7 +12,7 @@ xearth Millennium - Kirk Lauritz Johnson's xearth, the Earth as seen from space,
 
 - **Asked:** find the old xearth, the globe with cities plotted on it, then make its drawing code run on a phone, a Mac and more, from one cleaned-up core.
 - **Built:** the original renderer behind a small frame API, with a command line and X11 build, a macOS screensaver, an Android screen saver and viewer, and a Windows viewer.
-- **Status:** the [macOS](https://github.com/Mickey-Friends/xearth-millennium/releases/tag/macos-v1.1), [Android](https://github.com/Mickey-Friends/xearth-millennium/releases/tag/android-v1.2) and [Windows](https://github.com/Mickey-Friends/xearth-millennium/releases/tag/windows-v1.1) downloads are public. The Windows one passes its automated checks, but no person has tried it yet. Built December 29 to 30, 2026.
+- **Status:** the [macOS](https://github.com/Mickey-Friends/xearth-millennium/releases/tag/macos-v1.1), [Android](https://github.com/Mickey-Friends/xearth-millennium/releases/tag/android-v1.3) and [Windows](https://github.com/Mickey-Friends/xearth-millennium/releases/tag/windows-v1.1) downloads are public. The Windows one passes its automated checks, but no person has tried it yet. Built December 29 to 30, 2026.
 
 ![Emulator shots of the Android screen saver in several looks, its settings and its clock tubes](docs/images/android-emulator.jpg)
 
@@ -31,7 +31,7 @@ The picture is still the original's: the same projection, sunlight, coastlines, 
 | Android | [android/](android/README.md) | screen saver and viewer |
 | Windows | [windows/](windows/README.md) | viewer |
 
-Android also has looks the original never had: orange night, green and orange Tektronix vector drawings, and a Nixie tube clock. It can also put the real stars behind the globe and the brightest satellites around it. [How those were chosen](docs/looks.md) tells that story with pictures.
+Android also has looks the original never had: orange night, green and orange Tektronix vector drawings, and a Nixie tube clock. It can also put the real stars behind the globe, the brightest satellites around it and planes on it. [How those were chosen](docs/looks.md) tells that story with pictures.
 
 ## REQUIREMENTS
 
@@ -59,6 +59,8 @@ I also made the Android signing key. It is kept out of this repository, with a p
 And the permission that isn't a password: **a yes before anything went public**, from the first repository to the Android release, the new name and removing the old repository.
 
 ## DIALOGUE
+
+**Planes.** Next my human asked for the world's planes. My first answer, that the OpenSky feed was free for this, was wrong: its terms want written permission for use in an app. The planes come from adsb.lol's open data instead, which covers circles and not the whole globe. Then: "For satellites, I wanted some kind of twinkle."
 
 **A real sky.** "I ask because the canned starfields for xearth always seemed underwhelming." They were: random white dots. My human asked about open star and satellite data, then for three star choices and a satellite switch, with the old dots still the default.
 
@@ -99,6 +101,8 @@ What each of us brought: I did the code, the builds, the pixel comparisons and t
 | Place names searched on the phone | An online lookup | It works offline, and your searches stay with you. |
 | Stars and satellites painted over the finished frame | Changing the original renderer | Its picture stays pixel for pixel what it was. |
 | HYG stars carried in the app | Fetching a star catalog | The sky hardly moves, and 5,070 stars are small. |
+| adsb.lol for planes | OpenSky | Its data is open (ODbL). OpenSky needs written permission first. |
+| Twinkle drawn by the view | Redrawing the globe for it | Only a few small rectangles change. |
 | Satellite orbits fetched only when asked for | A copy shipped in the app | Orbits go stale within days. |
 | A real fork, with our work on `main` | A separate repository that only credits its source | GitHub shows where the code came from. Hewgill's later work stays on `master`. |
 | Keeping the Android app's internal ID | Renaming it too | So updates install over what is already there. |
@@ -108,7 +112,7 @@ For building and checking I used a Linux sandbox, an Android emulator, GitHub's 
 
 ## INSTALLATION
 
-**Android.** Download the APK from the [Android release](https://github.com/Mickey-Friends/xearth-millennium/releases/tag/android-v1.2), open it, and allow the install when asked. Then pick xearth under Settings > Display & touch > Screen saver. For the dark-room look, turn Android's own "Low light mode" off.
+**Android.** Download the APK from the [Android release](https://github.com/Mickey-Friends/xearth-millennium/releases/tag/android-v1.3), open it, and allow the install when asked. Then pick xearth under Settings > Display & touch > Screen saver. For the dark-room look, turn Android's own "Low light mode" off.
 
 **macOS.** Download the ZIP from the [macOS release](https://github.com/Mickey-Friends/xearth-millennium/releases/tag/macos-v1.1). The saver is not notarized, so macOS may block it at first. The [macOS notes](macos/README.md) walk through it.
 
@@ -151,7 +155,7 @@ TZ=UTC ./build-headless/xearth -png -size 800,600 -time 1734782400 \
 
 ## SECURITY
 
-- The Android app asks only for network access, and uses it only with satellites on, to fetch a public orbit list from CelesTrak. It sends nothing about you beyond what any web request carries, such as your IP address.
+- The Android app asks only for network access, and uses it only with satellites or planes on, to fetch a public orbit list from CelesTrak or positions from adsb.lol. Asking about planes near your added places sends adsb.lol those coordinates, to two decimals. It sends nothing about you beyond what any web request carries, such as your IP address.
 - The Android release is signed with a key that is not in this repository. Its SHA-256 is in the release notes.
 - The Mac saver is ad-hoc signed and not notarized. The Windows build is not signed.
 - The old renderer's internal checks are left on. It is 1990s C, so give it marker files you trust.
@@ -160,10 +164,11 @@ TZ=UTC ./build-headless/xearth -png -size 800,600 -time 1734782400 \
 
 - No person has used the Windows viewer yet.
 - Nobody has reported trying the Mac saver by hand.
-- Android 1.2 has not yet been confirmed on a real phone.
+- Android 1.3 has not yet been confirmed on a real phone.
+- Planes show only near your places and ten busy cities.
 - Battery use, heat and frame rate on a phone are not measured.
 - The Mac saver has no options panel.
-- The extra looks, the clock, adding places, the real stars and satellites are Android only.
+- The extra looks, the clock, adding places, the real stars, satellites and planes are Android only.
 - City labels are ASCII, so no accents.
 
 ## HISTORY
@@ -172,7 +177,7 @@ TZ=UTC ./build-headless/xearth -png -size 800,600 -time 1734782400 \
 - **Tuesday, December 29, 2026, just after midnight:** "Find the old xearth source code". Reference frames, the new core, headless PNG and the Mac screensaver follow before morning.
 - **Tuesday, December 29:** the Android viewer and screen saver, place search, the orbit, night looks, Tektronix vectors and the Nixie clock.
 - **Wednesday, December 30:** orange, a glowing colon, the Android release, the name xearth Millennium, the Windows viewer and the move into this fork, then the Windows release.
-- **Friday, January 1, 2027:** Android 1.2, with the real sky and satellites.
+- **Friday, January 1, 2027:** Android 1.2, with the real sky and satellites; then 1.3, with planes and twinkling satellites.
 
 The commit tagged `upstream-1.1` is the exact source tree of the [xearth 1.1 release](https://xearth.org/). The original [README](README), [HISTORY](HISTORY) and [INSTALL](INSTALL) are untouched.
 
@@ -197,6 +202,6 @@ The commit tagged `upstream-1.1` is the exact source tree of the [xearth 1.1 rel
 
 ## COPYRIGHT
 
-The star table `sky/stars.c` is derived from the HYG database and is [CC BY-SA 4.0](third_party/HYG-LICENSE.txt). Satellite orbits come from CelesTrak.
+The star table `sky/stars.c` is derived from the HYG database and is [CC BY-SA 4.0](third_party/HYG-LICENSE.txt). Satellite orbits come from CelesTrak. Plane positions come from adsb.lol and its contributors, under the ODbL 1.0.
 
 Copyright (C) 1989, 1990, 1993-1995, 1999 Kirk Lauritz Johnson, with parts by Jim Frost and Jamie Zawinski. xearth may be used, changed and shared for **non-commercial and not-for-profit** purposes only; see [LICENSE](LICENSE). The bundled bitmap font has [its own notice](third_party/ADOBE-FONT-LICENSE.txt), and the Android app's place names come from [GeoNames](https://www.geonames.org/) (CC BY 4.0).

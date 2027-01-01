@@ -61,6 +61,14 @@ int main(void)
   xearth_sky_stars(&frame, &view, NULL, 1);
   assert(!frame.pixels[200 * 1200 + 600]);     /* the globe is in the way */
   free(frame.pixels);
+  /* 300 m/s due east along the equator for 10 minutes is 1.6188 degrees;
+   * across the date line it wraps; a stale report is dropped. */
+  XEarthPlane plane = { 0, 179.5, 90, 300, 1000 };
+  double lat, lon, track;
+  assert(xearth_plane_at(&plane, 1600, &lat, &lon, &track));
+  assert(fabs(lat) < 1e-6 && fabs(track - 90) < 1e-6 &&
+         fabs(lon - (179.5 + 1.61880 - 360)) < 1e-4);
+  assert(!xearth_plane_at(&plane, 1000 + 1501, &lat, &lon, &track));
   puts("sky: ok");
   return 0;
 }

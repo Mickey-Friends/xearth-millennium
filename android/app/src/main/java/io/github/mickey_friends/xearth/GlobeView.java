@@ -50,6 +50,10 @@ final class GlobeView extends View {
     private final int lapSeconds;
     /** Frames are reused: at many a second, new ones would churn memory. */
     private final Bitmap[] buffers = new Bitmap[3];
+    /** The satellites' crosses that go with each buffer, and with the frame shown. */
+    private final int[][] crossings = new int[3][3 + 4 * 400];
+    private int[] crosses;
+    private final Paint crossPaint = new Paint();
     private int buffer;
     private double startLongitude;
     private long startMillis;
@@ -194,6 +198,10 @@ final class GlobeView extends View {
         if (satellites) {
             Satellites.refresh(getContext(), null);
         }
+        final boolean planes = SaverSettings.planes(getContext());
+        if (planes) {
+            Planes.refresh(getContext(), null);
+        }
         buffer = (buffer + 1) % buffers.length;
         Bitmap reused = buffers[buffer];
         if (reused == null || reused.getWidth() != width || reused.getHeight() != height) {
@@ -201,23 +209,26 @@ final class GlobeView extends View {
             buffers[buffer] = reused;
         }
         final Bitmap frame = reused;
+        final int[] found = crossings[buffer];
+        found[0] = 0;
         RENDER_THREAD.execute(() -> {
             long began = SystemClock.elapsedRealtime();
             boolean ok = Renderer.render(frame, followTheSun, viewLatitude, viewLongitude,
                     magnification, starSeed,
                     places.latitudes, places.longitudes, places.labels, drawStyle, drawDim,
-                    drawn, sky, satellites);
+                    drawn, sky, satellites, planes, found);
             long took = SystemClock.elapsedRealtime() - began;
             ui.post(() -> {
                 rendering = false;
                 if (ok) {
                     shown = frame;
+                    crosses = found;
                     shownScale = frameScale;
                     invalidate();
                 }
                 if (stale) {
                     requestFrame();
-                } else if ((lapSeconds > 0 || Look.isVector(drawStyle) || satellites)
+                } else if ((lapSeconds > 0 || Look.isVector(drawStyle) || satellites || planes)
                         && isAttachedToWindow() && getWindowVisibility() == VISIBLE) {
                     // A vector picture never rests: the beam keeps going round.
                     if (lapSeconds > 0 && !writing) {
@@ -248,11 +259,36 @@ final class GlobeView extends View {
         if (shown != null) {
             drawGlobe(canvas);
         }
+        boolean twinkling = crosses != null && crosses[0] > 0;
+        if (twinkling) {
+            drawCrosses(canvas);
+        }
         if (clock != null) {
             clock.draw(canvas, getWidth(), getHeight(), dim);
             // The tubes are never quite still.
             ui.removeCallbacks(tick);
             ui.postDelayed(tick, CLOCK_FRAME_MILLIS);
+        } else if (twinkling) {
+            // Only the view redraws; the globe underneath is the same bitmap.
+            ui.removeCallbacks(tick);
+            ui.postDelayed(tick, Twinkle.untilNext(SystemClock.uptimeMillis()));
+        }
+    }
+
+    /** Over the globe just drawn, so destination is where that went. */
+    private void drawCrosses(Canvas canvas) {
+        long now = SystemClock.uptimeMillis();
+        int dot = crosses[2];
+        int size = dot * shownScale;
+        crossPaint.setColor(crosses[1]);
+        for (int n = 0; n < crosses[0]; n++) {
+            int at = 3 + 4 * n;
+            int[] move = Twinkle.offset(now, crosses[at + 3]);
+            int x = destination.left + (crosses[at] + move[0] * dot) * shownScale;
+            int y = destination.top + (crosses[at + 1] + move[1] * dot) * shownScale;
+            int reach = crosses[at + 2] * size;
+            canvas.drawRect(x - reach, y, x + reach + size, y + size, crossPaint);
+            canvas.drawRect(x, y - reach, x + size, y + reach + size, crossPaint);
         }
     }
 

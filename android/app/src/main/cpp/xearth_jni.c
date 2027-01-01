@@ -20,6 +20,7 @@ void sun_position(time_t, double *, double *);
 #define SKY_OLD_SCHOOL 1
 #define SKY_REAL 2
 #define MAX_SATELLITES 400
+#define MAX_PLANES 2000
 #define TEK_DIM 0.36
 #define ORANGE_DIM 0.62   /* orange carries less light than green or amber */
 
@@ -34,6 +35,8 @@ static void scale_light(XEarthFrame *frame, double by)
 
 static XEarthElements satellite[MAX_SATELLITES];
 static int satellite_count;
+static XEarthPlane plane[MAX_PLANES];
+static int plane_count;
 
 /* The renderer keeps one global scene, and the viewer and the screen saver
  * can be alive in the same process. */
@@ -45,7 +48,7 @@ Java_io_github_mickey_1friends_xearth_Renderer_render(
     jdouble latitude, jdouble longitude, jdouble magnification, jint star_seed,
     jdoubleArray place_latitudes, jdoubleArray place_longitudes,
     jobjectArray place_labels, jint style, jboolean dim, jdouble drawn,
-    jint sky, jboolean satellites)
+    jint sky, jboolean satellites, jboolean planes, jintArray crosses)
 {
   AndroidBitmapInfo info;
   XEarthFrame frame = {0};
@@ -144,9 +147,35 @@ Java_io_github_mickey_1friends_xearth_Renderer_render(
       scale_light(&frame, by);
     if (sky == SKY_REAL)
       xearth_sky_stars(&frame, &view, tint, dot);
+    if (planes)
+      xearth_sky_planes(&frame, &view, plane, plane_count, tint, dot);
     if (satellites)
-      xearth_sky_satellites(&frame, &view, satellite, satellite_count,
-                            tint, dot);
+    {
+      /* crosses: how many, their color, their grain, then x, y, arm, number
+       * of each, for the view to draw and twinkle */
+      static XEarthMark marks[MAX_SATELLITES];
+      int found = xearth_sky_satellites(&frame, &view, satellite,
+                                        satellite_count, tint, dot,
+                                        crosses ? marks : NULL);
+      if (crosses &&
+          (*env)->GetArrayLength(env, crosses) >= 3 + 4 * MAX_SATELLITES)
+      {
+        static const unsigned char GOLD[3] = { 255, 240, 150 };
+        const unsigned char *paint = tint ? tint : GOLD;
+        double level = style == STYLE_CLASSIC && dim ? by : 1.0;
+        jint head[3] = { found, (jint) (0xff000000u |
+            (unsigned) (paint[0] * level) << 16 |
+            (unsigned) (paint[1] * level) << 8 |
+            (unsigned) (paint[2] * level)), dot };
+        (*env)->SetIntArrayRegion(env, crosses, 0, 3, head);
+        for (int i = 0; i < found; i++)
+        {
+          jint mark[4] = { marks[i].x, marks[i].y, marks[i].arm,
+                           marks[i].number };
+          (*env)->SetIntArrayRegion(env, crosses, 3 + 4 * i, 4, mark);
+        }
+      }
+    }
     if (style == STYLE_CLASSIC && dim)
       scale_light(&frame, by);
   }
@@ -214,5 +243,25 @@ Java_io_github_mickey_1friends_xearth_Renderer_setSatellites(
                                       v[6], v[7], number };
   }
   satellite_count = count;
+  pthread_mutex_unlock(&renderer);
+}
+
+/* Five numbers a plane, in the order of XEarthPlane. */
+JNIEXPORT void JNICALL
+Java_io_github_mickey_1friends_xearth_Renderer_setPlanes(
+    JNIEnv *env, jclass cls, jdoubleArray values)
+{
+  (void) cls;
+  int count = (*env)->GetArrayLength(env, values) / 5;
+  if (count > MAX_PLANES)
+    count = MAX_PLANES;
+  pthread_mutex_lock(&renderer);
+  for (int i = 0; i < count; i++)
+  {
+    double v[5];
+    (*env)->GetDoubleArrayRegion(env, values, 5 * i, 5, v);
+    plane[i] = (XEarthPlane) { v[0], v[1], v[2], v[3], v[4] };
+  }
+  plane_count = count;
   pthread_mutex_unlock(&renderer);
 }

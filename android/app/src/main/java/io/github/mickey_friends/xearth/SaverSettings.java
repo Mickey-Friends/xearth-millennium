@@ -50,6 +50,10 @@ public final class SaverSettings extends Activity {
         return store(context).getInt("stars", SKY_OLD_SCHOOL);
     }
 
+    static boolean planes(Context context) {
+        return store(context).getBoolean("planes", false);
+    }
+
     static boolean satellites(Context context) {
         return store(context).getBoolean("satellites", false);
     }
@@ -156,10 +160,35 @@ public final class SaverSettings extends Activity {
         });
         describeOrbits(orbits, satellites(this));
 
+        heading(page, "Planes");
+        CheckBox planes = new CheckBox(this);
+        planes.setText("Show planes near your places and busy hubs");
+        planes.setTextSize(17);
+        planes.setMinHeight(dp(48));
+        planes.setChecked(planes(this));
+        page.addView(planes);
+        TextView flights = new TextView(this);
+        page.addView(flights);
+        planes.setOnCheckedChangeListener((view, on) -> {
+            store(this).edit().putBoolean("planes", on).apply();
+            describeFlights(flights, on);
+        });
+        describeFlights(flights, planes(this));
+
         ScrollView scroll = new ScrollView(this);
         scroll.setFitsSystemWindows(true);
         scroll.addView(page);
         setContentView(scroll);
+    }
+
+    private void describeFlights(TextView into, boolean on) {
+        into.setText("Uses the internet: positions come from adsb.lol, within "
+                + "about 460 km of your places and ten busy cities, every 20 "
+                + "minutes, and only while this is on. Not the whole world.");
+        if (on) {
+            Planes.refresh(this, () -> into.setText(
+                    "Planes from adsb.lol (ODbL). " + Planes.status(this)));
+        }
     }
 
     private void describeOrbits(TextView into, boolean on) {
@@ -216,7 +245,7 @@ public final class SaverSettings extends Activity {
                 Bitmap bitmap = Bitmap.createBitmap(360, 360, Bitmap.Config.ARGB_8888);
                 if (Renderer.render(bitmap, false, 25, -85, 1, 1990,
                         new double[0], new double[0], new String[0], style, dim, -1,
-                        SKY_OLD_SCHOOL, false)) {
+                        SKY_OLD_SCHOOL, false, false, null)) {
                     runOnUiThread(() -> picture.setImageBitmap(bitmap));
                 }
             });

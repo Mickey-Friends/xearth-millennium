@@ -11,7 +11,10 @@ final class Renderer {
     static native boolean render(Bitmap target, boolean followSun,
             double latitude, double longitude, double magnification, int starSeed,
             double[] placeLatitudes, double[] placeLongitudes, String[] placeLabels, int style, boolean dim,
-            double drawn, int sky, boolean satellites);
+            double drawn, int sky, boolean satellites, boolean planes, int[] crosses);
+
+    /** Aircraft: latitude, longitude, track, metres a second and Unix time of each. */
+    static native void setPlanes(double[] planes);
 
     /** Orbits for the satellites: eight numbers each, and catalog numbers. */
     static native void setSatellites(double[] elements, int[] numbers);

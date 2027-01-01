@@ -45,9 +45,34 @@ typedef struct {
 int xearth_sgp4(const XEarthElements *elements, double unix_time,
                 double position[3]);
 
-/* Draws the satellites over the frame; those behind the globe are hidden. */
-void xearth_sky_satellites(XEarthFrame *frame, const XEarthView *view,
-                           const XEarthElements *elements, int count,
-                           const unsigned char *tint, int dot);
+/* Where one satellite fell in the frame. arm is how far its cross reaches. */
+typedef struct {
+  int x, y, arm, number;
+} XEarthMark;
+
+/* Draws the satellites over the frame; those behind the globe are hidden.
+ * Given marks (room for count of them) the crosses are not drawn but listed
+ * there, for the caller to draw and keep moving; only the names are painted.
+ * Returns how many are in view. */
+int xearth_sky_satellites(XEarthFrame *frame, const XEarthView *view,
+                          const XEarthElements *elements, int count,
+                          const unsigned char *tint, int dot,
+                          XEarthMark *marks);
+
+/* One aircraft as last heard: where, which way (degrees from north), how fast
+ * over the ground (m/s) and when (Unix seconds). */
+typedef struct {
+  double latitude, longitude, track, speed, time;
+} XEarthPlane;
+
+/* Moves a plane along its great circle to time t. Returns 0 once the report
+ * is more than 25 minutes old. */
+int xearth_plane_at(const XEarthPlane *plane, double t,
+                    double *latitude, double *longitude, double *track);
+
+/* Short strokes pointing the way each plane is heading. */
+void xearth_sky_planes(XEarthFrame *frame, const XEarthView *view,
+                       const XEarthPlane *planes, int count,
+                       const unsigned char *tint, int dot);
 
 #endif

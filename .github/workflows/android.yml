@@ -287,7 +287,7 @@ jobs:
             "$adb" shell wm dismiss-keyguard
             "$adb" shell input keyevent KEYCODE_HOME
             "$adb" shell am force-stop "$app"
-            printf '<map><int name="stars" value="2" /><boolean name="satellites" value="true" /><int name="lapSeconds" value="60" /><string name="night">%s</string></map>' "$1" |
+            printf '<map><int name="stars" value="2" /><boolean name="satellites" value="true" /><boolean name="planes" value="true" /><int name="lapSeconds" value="%s" /><string name="night">%s</string></map>' "${2:-60}" "$1" |
               "$adb" shell "run-as $app sh -c 'cat > shared_prefs/saver.xml'"
           }
           sky never
@@ -302,6 +302,13 @@ jobs:
           "$adb" shell cmd dreams start-dreaming
           sleep 22
           shot sky_dark
+          # Held still, so that between shots only the twinkle moves (and the clock).
+          sky never 0
+          "$adb" shell cmd dreams start-dreaming
+          sleep 30
+          for n in 0 1 2 3 4 5; do "$adb" exec-out screencap -p > "$RUNNER_TEMP/tw$n.png"; done
+          "$adb" shell input keyevent KEYCODE_WAKEUP
+          "$adb" shell wm dismiss-keyguard
           "$adb" shell input keyevent KEYCODE_HOME
           "$adb" shell am start -W --activity-clear-task -n "$app/.SaverSettings"
           sleep 6
@@ -310,7 +317,7 @@ jobs:
           "$adb" shell input swipe 540 1900 540 300 300
           sleep 3
           shot sky_settings
-          echo "::notice title=satellites::$("$adb" logcat -d -s xearth | grep 'satellites:' | tail -n 3 | sed 's/^.*xearth *: //' | tr '\n' ';')"
+          echo "::notice title=satellites::$("$adb" logcat -d -s xearth | grep -E 'satellites:|planes:' | tail -n 5 | sed 's/^.*xearth *: //' | tr '\n' ';')"
           "$adb" logcat -b crash -d > "$RUNNER_TEMP/crash.txt"
           if [ -s "$RUNNER_TEMP/crash.txt" ]; then
             head -n 30 "$RUNNER_TEMP/crash.txt" | sed 's/^/crashlog: /'
@@ -325,11 +332,26 @@ jobs:
           python3 - "$RUNNER_TEMP" <<'PYSHEET'
           import base64, io, sys
           from PIL import Image
-          sheet = Image.new("RGB", (1440, 800))
+          sheet = Image.new("RGB", (1440, 1040))
           for i, name in enumerate(("sky_viewer", "sky_saver", "sky_dark", "sky_settings")):
               small = Image.open(f"{sys.argv[1]}/{name}.png").convert("RGB")
               small.thumbnail((360, 800))
               sheet.paste(small, (360 * i, 0))
+          # Six quick shots of the still saver: the same patch of sky from each,
+          # around the place where small things changed most.
+          from PIL import ImageChops
+          shots = [Image.open(f"{sys.argv[1]}/tw{n}.png").convert("RGB") for n in range(6)]
+          top = shots[0].height * 3 // 4
+          moved = ImageChops.difference(shots[0], shots[1])
+          for other in shots[2:]:
+              moved = ImageChops.lighter(moved, ImageChops.difference(shots[0], other))
+          dots = moved.convert("L").point(lambda v: 255 if v > 60 else 0).crop((0, 100, shots[0].width, top))
+          cells = [(dots.crop((x, y, x + 120, y + 120)).histogram()[255], x, y + 100)
+                   for y in range(0, dots.height - 120, 60) for x in range(0, dots.width - 120, 60)]
+          count, x, y = max(cells)
+          print("::notice title=twinkle::pixels changed in the busiest patch", count)
+          for n, shot in enumerate(shots):
+              sheet.paste(shot.crop((x, y, x + 120, y + 120)).resize((240, 240), Image.NEAREST), (240 * n, 800))
           for quality in range(85, 4, -5):
               data = io.BytesIO()
               sheet.save(data, "WEBP", quality=quality, method=6)
@@ -345,11 +367,26 @@ jobs:
           python3 - "$RUNNER_TEMP" <<'PYSHEET'
           import base64, io, sys
           from PIL import Image
-          sheet = Image.new("RGB", (1440, 800))
+          sheet = Image.new("RGB", (1440, 1040))
           for i, name in enumerate(("sky_viewer", "sky_saver", "sky_dark", "sky_settings")):
               small = Image.open(f"{sys.argv[1]}/{name}.png").convert("RGB")
               small.thumbnail((360, 800))
               sheet.paste(small, (360 * i, 0))
+          # Six quick shots of the still saver: the same patch of sky from each,
+          # around the place where small things changed most.
+          from PIL import ImageChops
+          shots = [Image.open(f"{sys.argv[1]}/tw{n}.png").convert("RGB") for n in range(6)]
+          top = shots[0].height * 3 // 4
+          moved = ImageChops.difference(shots[0], shots[1])
+          for other in shots[2:]:
+              moved = ImageChops.lighter(moved, ImageChops.difference(shots[0], other))
+          dots = moved.convert("L").point(lambda v: 255 if v > 60 else 0).crop((0, 100, shots[0].width, top))
+          cells = [(dots.crop((x, y, x + 120, y + 120)).histogram()[255], x, y + 100)
+                   for y in range(0, dots.height - 120, 60) for x in range(0, dots.width - 120, 60)]
+          count, x, y = max(cells)
+          print("::notice title=twinkle::pixels changed in the busiest patch", count)
+          for n, shot in enumerate(shots):
+              sheet.paste(shot.crop((x, y, x + 120, y + 120)).resize((240, 240), Image.NEAREST), (240 * n, 800))
           for quality in range(85, 4, -5):
               data = io.BytesIO()
               sheet.save(data, "WEBP", quality=quality, method=6)

@@ -7,12 +7,12 @@ rest of this tree. [How the colors and styles were chosen](../docs/looks.md).
 
 ## Install
 
-Download `xearth-1.2-android.apk` from
-[the latest Android release](https://github.com/Mickey-Friends/xearth-millennium/releases/tag/android-v1.2),
+Download `xearth-1.3-android.apk` from
+[the latest Android release](https://github.com/Mickey-Friends/xearth-millennium/releases/tag/android-v1.3),
 open it on the phone and allow installing from that source when asked. Android
 8.0 or newer. It is not from the Play Store, so Play Protect may warn. The app
 asks for one permission, network access,
-and uses it only if you turn satellites on.
+and uses it only if you turn satellites or planes on.
 
 If you had a test build, uninstall it first: the release is signed with a
 different key, and your choices and added places start fresh.
@@ -47,6 +47,12 @@ different key, and your choices and added places start fresh.
   [CelesTrak](https://celestrak.org/), fetched at most every 6 hours and only
   while this is on; positions are worked out on the phone (SGP4). Orbits more
   than two weeks old are not drawn.
+  The crosses twinkle: home, down a pixel, over one, home, each on its own beat.
+- **Planes.** Off by default. Short pale blue strokes pointing where each plane
+  is heading, from [adsb.lol](https://adsb.lol/) (ODbL 1.0). It only answers for
+  circles about 460 km in radius, so you see planes around your added places and
+  ten busy cities, **not the whole world**. Fetched every 20 minutes while on
+  screen, at most 450 requests a day; planes glide along their course between.
 - **Viewer.** Open xearth. Drag to turn the globe, pinch to zoom, double tap to
   go back to following the sun.
 - **Buttons, bottom right.** Re-center returns to the sun view. The plus adds a
