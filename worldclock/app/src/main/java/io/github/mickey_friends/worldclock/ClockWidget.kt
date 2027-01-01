@@ -7,6 +7,9 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.widget.RemoteViews
+import android.graphics.Paint
+import android.text.format.DateFormat
+import android.util.TypedValue
 import android.view.View
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -28,12 +31,14 @@ import androidx.glance.background
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
 import androidx.glance.layout.fillMaxHeight
-import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.padding
 import androidx.glance.layout.height
 import java.time.Instant
 import java.time.ZoneId
+import java.util.Calendar
+import java.util.TimeZone
+import kotlin.math.floor
 
 private val card = Color(0xE6101622)
 
@@ -61,33 +66,64 @@ abstract class ClockWidget(private val across: Boolean, private val until: Boole
         }
         androidx.compose.runtime.SideEffect { tickLater(context, receiver, places, home, now, until) }
         val open = actionStartActivity(Intent().setComponent(ComponentName(context, ConfigActivity::class.java)))
-        val pad = if (until) 6.dp else 2.dp
-        val box = GlanceModifier.fillMaxSize().background(card).cornerRadius(20.dp).padding(horizontal = 4.dp, vertical = pad).clickable(open)
+        val pad = if (until) 6f else 2f
+        val size = LocalSize.current
+        val count = places.size.coerceAtLeast(1)
+        val layout = if (across) R.layout.cell_across else if (until) R.layout.cell_until else R.layout.cell_down
+        val rowWidth = if (across) (size.width.value - 8f) / count else size.width.value - 28f
+        val contentHeight = (size.height.value - 2 * pad).coerceAtLeast(1f)
+        val rowHeight = when {
+            across -> minOf(contentHeight, 42f)
+            until -> contentHeight / count
+            else -> minOf(contentHeight / count, 44f)
+        }
+        val height = (if (across) rowHeight else rowHeight * count) + 2 * pad
+        val box = GlanceModifier.fillMaxWidth().height(height.dp).background(card)
+            .cornerRadius(if (across) 14.dp else 20.dp).padding(horizontal = 4.dp, vertical = pad.dp).clickable(open)
+        val timeSize = clockSize(context, layout, rowWidth, rowHeight)
         if (across) {
             Row(box) {
-                places.forEach { AndroidRemoteViews(widgetCell(context, it, timesBright, false, home, now), GlanceModifier.defaultWeight().fillMaxHeight()) }
+                places.forEach { AndroidRemoteViews(cell(context, it, layout, false, timesBright, home, now, timeSize), GlanceModifier.defaultWeight().fillMaxHeight()) }
             }
         } else {
-            val rowHeight = ((LocalSize.current.height.value - 2 * pad.value) / places.size.coerceAtLeast(1))
-                .coerceIn(1f, 44f).dp
             Column(box.padding(horizontal = 10.dp)) {
                 val first = if (until) soonest(places, home, now) else -1
                 places.forEachIndexed { i, place ->
-                    val row = if (until) GlanceModifier.defaultWeight() else GlanceModifier.height(rowHeight)
-                    AndroidRemoteViews(widgetCell(context, place, timesBright, i == first, home, now), row.fillMaxWidth())
+                    val row = if (until) GlanceModifier.defaultWeight() else GlanceModifier.height(rowHeight.dp)
+                    AndroidRemoteViews(cell(context, place, layout, i == first, timesBright, home, now, timeSize), row.fillMaxWidth())
                 }
             }
         }
     }
 
-    private fun widgetCell(context: Context, place: Place, timesBright: Boolean, next: Boolean, home: ZoneId, now: Instant): RemoteViews = cell(
-        context, place,
-        if (across) R.layout.cell_across else if (until) R.layout.cell_until else R.layout.cell_down,
-        next,
-        timesBright,
-        home,
-        now,
-    )
+}
+
+/** Set the live clock size before layout. It can then wrap to the time string,
+ * and the matching hairline never has to compete with it for row height.
+ */
+internal fun clockSize(
+    context: Context, layout: Int, widthDp: Float, heightDp: Float, use24Hour: Boolean = DateFormat.is24HourFormat(context),
+): Float {
+    val density = context.resources.displayMetrics.density
+    val (widthInset, fraction, maxSize) = when (layout) {
+        R.layout.cell_across -> Triple(2f, 4f / 7f, 19f)
+        R.layout.cell_until -> Triple(0f, 2.6f / 9.2f, 12f)
+        else -> Triple(0f, 4.6f / 7.6f, 24f)
+    }
+    val sample = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
+    // Fit both localized day periods before the clock starts ticking.
+    val pattern = if (use24Hour) "HH:mm" else "h:mm a"
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 100f }
+    val widest = listOf(11, 23).maxOf { hour ->
+        sample.set(Calendar.HOUR_OF_DAY, hour)
+        sample.set(Calendar.MINUTE, 58)
+        paint.measureText(DateFormat.format(pattern, sample).toString())
+    }.coerceAtLeast(1f)
+    val fontHeight = paint.fontMetrics.run { descent - ascent }
+    val widthPx = (widthDp - widthInset) * density - 1f
+    val heightPx = (heightDp - if (layout == R.layout.cell_until) 6f else if (layout == R.layout.cell_down) 2f else 0f) *
+        fraction * density - 2f * density - 2f
+    return floor(minOf(widthPx * 100f / widest, heightPx * 100f / fontHeight, maxSize * density)).coerceAtLeast(1f)
 }
 
 /**
@@ -102,6 +138,7 @@ internal fun cell(
     timesBright: Boolean = true,
     home: ZoneId = ZoneId.systemDefault(),
     now: Instant = Instant.now(),
+    timeSize: Float = 0f,
 ): RemoteViews {
     val zone = place.zoneId(home)
     val views = RemoteViews(context.packageName, layout)
@@ -113,6 +150,7 @@ internal fun cell(
     views.setViewVisibility(R.id.previous_day, if (day < 0) View.VISIBLE else View.INVISIBLE)
     views.setViewVisibility(R.id.next_day, if (day > 0) View.VISIBLE else View.INVISIBLE)
     views.setString(R.id.time, "setTimeZone", zone.id)
+    if (timeSize > 0f) views.setTextViewTextSize(R.id.time, TypedValue.COMPLEX_UNIT_PX, timeSize)
     val until = layout == R.layout.cell_until
     if (until) {
         views.setTextViewText(R.id.until, phrase(next(place, zone, now)))
