@@ -37,34 +37,37 @@ abstract class ClockWidget(private val across: Boolean, private val until: Boole
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val flow = Store.places(context)
         if (until) tickLater(context)
+        val bright = Store.timesBright(context)
         provideContent {
             val places by flow.collectAsState()
-            Clocks(context, places ?: DEFAULT_PLACES)
+            val timesBright by bright.collectAsState()
+            Clocks(context, places ?: DEFAULT_PLACES, timesBright ?: true)
         }
     }
 
     @Composable
-    private fun Clocks(context: Context, places: List<Place>) {
+    private fun Clocks(context: Context, places: List<Place>, timesBright: Boolean) {
         val open = actionStartActivity(Intent().setComponent(ComponentName(context, ConfigActivity::class.java)))
         val box = GlanceModifier.fillMaxSize().background(card).cornerRadius(20.dp).padding(horizontal = 4.dp, vertical = 6.dp).clickable(open)
         if (across) {
             Row(box) {
-                places.forEach { AndroidRemoteViews(cell(context, it), GlanceModifier.defaultWeight().fillMaxHeight()) }
+                places.forEach { AndroidRemoteViews(cell(context, it, timesBright), GlanceModifier.defaultWeight().fillMaxHeight()) }
             }
         } else {
             Column(box.padding(horizontal = 10.dp)) {
                 val first = if (until) soonest(places, ZoneId.systemDefault(), Instant.now()) else -1
                 places.forEachIndexed { i, place ->
-                    AndroidRemoteViews(cell(context, place, i == first), GlanceModifier.defaultWeight().fillMaxWidth())
+                    AndroidRemoteViews(cell(context, place, timesBright, i == first), GlanceModifier.defaultWeight().fillMaxWidth())
                 }
             }
         }
     }
 
-    private fun cell(context: Context, place: Place, next: Boolean = false): RemoteViews = cell(
+    private fun cell(context: Context, place: Place, timesBright: Boolean, next: Boolean = false): RemoteViews = cell(
         context, place,
         if (across) R.layout.cell_across else if (until) R.layout.cell_until else R.layout.cell_down,
         next,
+        timesBright,
     )
 }
 
@@ -72,12 +75,20 @@ abstract class ClockWidget(private val across: Boolean, private val until: Boole
  * One place, drawn with one of the three cell layouts. Each line shrinks to the
  * room it is given, so a small widget gets small type rather than broken words.
  */
-internal fun cell(context: Context, place: Place, layout: Int, soonest: Boolean = false): RemoteViews {
+internal fun cell(
+    context: Context,
+    place: Place,
+    layout: Int,
+    soonest: Boolean = false,
+    timesBright: Boolean = true,
+): RemoteViews {
     val home = ZoneId.systemDefault()
     val zone = place.zoneId(home)
     val now = Instant.now()
     val views = RemoteViews(context.packageName, layout)
     views.setTextViewText(R.id.name, place.name)
+    // Dimmed, the name steps back behind the time; otherwise they match.
+    views.setTextColor(R.id.name, if (timesBright) 0xFFB8C4D6.toInt() else 0xFFFFFFFF.toInt())
     // The offset travels inside the clock's own pattern, so one line holds it all.
     val away = offset(zone, home, now)
     val tail = "EEE" + if (away.isEmpty()) "" else " '$away'"

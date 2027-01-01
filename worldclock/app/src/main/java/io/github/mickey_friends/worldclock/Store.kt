@@ -14,6 +14,19 @@ object Store {
         return current
     }
 
+    private val bright = MutableStateFlow<Boolean?>(null)
+
+    /** Whether times are drawn brighter than place names; on until switched off. */
+    fun timesBright(context: Context): MutableStateFlow<Boolean?> {
+        if (bright.value == null) bright.value = prefs(context).getBoolean("timesBright", true)
+        return bright
+    }
+
+    fun setTimesBright(context: Context, on: Boolean) {
+        prefs(context).edit().putBoolean("timesBright", on).apply()
+        bright.value = on
+    }
+
     fun save(context: Context, places: List<Place>) {
         prefs(context).edit().putString("places", encode(places)).apply()
         current.value = places

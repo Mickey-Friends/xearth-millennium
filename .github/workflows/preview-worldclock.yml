@@ -127,8 +127,8 @@ jobs:
           python3 - "$RUNNER_TEMP" <<'PYSHEET'
           import base64, io, os, sys
           from PIL import Image
-          sheet = Image.new("RGB", (1620, 1200))
-          for i, name in enumerate(("fit", "home", "home2")):
+          sheet = Image.new("RGB", (1080, 1200))
+          for i, name in enumerate(("config", "fit")):
               path = f"{sys.argv[1]}/{name}.png"
               if os.path.exists(path):
                   small = Image.open(path).convert("RGB")

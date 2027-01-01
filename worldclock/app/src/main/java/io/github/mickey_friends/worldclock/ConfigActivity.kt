@@ -12,6 +12,7 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import androidx.glance.appwidget.updateAll
@@ -44,6 +45,14 @@ class ConfigActivity : Activity() {
         page.addView(TextView(this).apply { text = "World clock: pick each city and, if you like, a nickname. Under each: usual wake, lunch and bed times (24-hour), used by the time-until widget."; textSize = 16f })
         list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         page.addView(list)
+        page.addView(Switch(this).apply {
+            text = "Keep times brighter than place names"
+            isChecked = Store.timesBright(this@ConfigActivity).value != false
+            setOnCheckedChangeListener { _, on ->
+                Store.setTimesBright(this@ConfigActivity, on)
+                redraw()
+            }
+        })
         page.addView(button("Add a city") { addRow(Place("Europe/Paris")) })
         page.addView(button("Save") { if (save()) finish() })
         page.addView(button("Put horizontal widget on home screen") { pin(HorizontalReceiver::class.java) })
@@ -92,6 +101,15 @@ class ConfigActivity : Activity() {
 
     private fun result() = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
 
+    private fun redraw() {
+        val app = applicationContext
+        MainScope().launch {
+            HorizontalClock().updateAll(app)
+            VerticalClock().updateAll(app)
+            UntilClock().updateAll(app)
+        }
+    }
+
     private fun save(): Boolean {
         val places = rows.map { row ->
             val typed = row.city.text.toString().trim()
@@ -113,12 +131,7 @@ class ConfigActivity : Activity() {
             return false
         }
         Store.save(this, places)
-        val app = applicationContext
-        MainScope().launch {
-            HorizontalClock().updateAll(app)
-            VerticalClock().updateAll(app)
-            UntilClock().updateAll(app)
-        }
+        redraw()
         if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) setResult(RESULT_OK, result())
         return true
     }
