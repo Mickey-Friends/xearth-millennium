@@ -54,6 +54,19 @@ android {
             }
         }
     }
+    defaultConfig {
+        manifestPlaceholders = [appLabel: "xearth"]
+    }
+    // A preview installs beside the released app, under its own name.
+    if (System.getenv("XEARTH_PREVIEW")) {
+        buildTypes {
+            debug {
+                applicationIdSuffix ".preview"
+                versionNameSuffix "-preview"
+                manifestPlaceholders = [appLabel: "xearth preview"]
+            }
+        }
+    }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17

@@ -201,7 +201,7 @@ Java_io_github_mickey_1friends_xearth_Renderer_render(
                                         satellite_count, tint, dot,
                                         crosses ? marks : NULL);
       if (crosses &&
-          (*env)->GetArrayLength(env, crosses) >= 3 + 4 * MAX_SATELLITES)
+          (*env)->GetArrayLength(env, crosses) >= 3 + 6 * MAX_SATELLITES)
       {
         static const unsigned char GOLD[3] = { 255, 240, 150 };
         const unsigned char *paint = tint ? tint : GOLD;
@@ -213,9 +213,9 @@ Java_io_github_mickey_1friends_xearth_Renderer_render(
         (*env)->SetIntArrayRegion(env, crosses, 0, 3, head);
         for (int i = 0; i < found; i++)
         {
-          jint mark[4] = { marks[i].x, marks[i].y, marks[i].arm,
-                           marks[i].number };
-          (*env)->SetIntArrayRegion(env, crosses, 3 + 4 * i, 4, mark);
+          jint mark[6] = { marks[i].x, marks[i].y, marks[i].arm,
+                           marks[i].number, marks[i].altitude, marks[i].lit };
+          (*env)->SetIntArrayRegion(env, crosses, 3 + 6 * i, 6, mark);
         }
       }
     }

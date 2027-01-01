@@ -46,6 +46,11 @@ public final class SaverSettings extends Activity {
         return store(context).getString("night", NIGHT_AUTO);
     }
 
+    /** One of Twinkle's ways; the plain wiggle unless chosen. */
+    static int twinkle(Context context) {
+        return store(context).getInt("twinkle", Twinkle.WIGGLE);
+    }
+
     static int stars(Context context) {
         return store(context).getInt("stars", SKY_REAL);
     }
@@ -174,6 +179,26 @@ public final class SaverSettings extends Activity {
             describeOrbits(orbits, on);
         });
         describeOrbits(orbits, satellites(this));
+
+        heading(page, "Satellite twinkle");
+        RadioGroup ways = new RadioGroup(this);
+        String[] wayNames = {"Wiggle (as in 1.4)", "Wiggle with a rare glint",
+                "Energy follows brightness", "Smooth drift"};
+        for (int i = 0; i < wayNames.length; i++) {
+            int value = i;
+            RadioButton button = choice(ways, 301 + i, wayNames[i]);
+            button.setOnClickListener(
+                    view -> store(this).edit().putInt("twinkle", value).apply());
+            if (value == twinkle(this)) {
+                ways.check(301 + i);
+            }
+        }
+        page.addView(ways);
+        TextView how = new TextView(this);
+        how.setText("The glint is a nod to the old Iridium flares, timed at random. "
+                + "Brightness is an estimate from radar size (CelesTrak), height and "
+                + "whether the Sun is on it.");
+        page.addView(how);
 
         CheckBox starlink = new CheckBox(this);
         starlink.setText("Show Starlink, thousands of tiny dots");

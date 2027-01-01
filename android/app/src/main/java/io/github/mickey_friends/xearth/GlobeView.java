@@ -51,7 +51,9 @@ final class GlobeView extends View {
     /** Frames are reused: at many a second, new ones would churn memory. */
     private final Bitmap[] buffers = new Bitmap[3];
     /** The satellites' crosses that go with each buffer, and with the frame shown. */
-    private final int[][] crossings = new int[3][3 + 4 * 400];
+    private final int[][] crossings = new int[3][3 + 6 * 400];
+    /** Which of Twinkle's ways the crosses move. */
+    private int twinkle;
     private int[] crosses;
     private final Paint crossPaint = new Paint();
     private int buffer;
@@ -198,6 +200,10 @@ final class GlobeView extends View {
         if (satellites) {
             Satellites.BRIGHT.refresh(getContext(), null);
         }
+        twinkle = SaverSettings.twinkle(getContext());
+        if (satellites && twinkle == Twinkle.BRIGHTNESS) {
+            Sizes.refresh(getContext());
+        }
         final boolean starlink = SaverSettings.starlink(getContext());
         if (starlink) {
             Satellites.STARLINK.refresh(getContext(), null);
@@ -280,7 +286,8 @@ final class GlobeView extends View {
         } else if (twinkling) {
             // Only the view redraws; the globe underneath is the same bitmap.
             ui.removeCallbacks(tick);
-            ui.postDelayed(tick, Twinkle.untilNext(SystemClock.uptimeMillis()));
+            ui.postDelayed(tick, twinkle == Twinkle.WIGGLE
+                    ? Twinkle.untilNext(SystemClock.uptimeMillis()) : Twinkle.SMOOTH_MILLIS);
         }
     }
 
@@ -289,15 +296,45 @@ final class GlobeView extends View {
         long now = SystemClock.uptimeMillis();
         int dot = crosses[2];
         int size = dot * shownScale;
-        crossPaint.setColor(crosses[1]);
+        int color = crosses[1];
+        float[] look = new float[4];
+        int sunlit = 0;
         for (int n = 0; n < crosses[0]; n++) {
-            int at = 3 + 4 * n;
-            int[] move = Twinkle.offset(now, crosses[at + 3]);
-            int x = destination.left + (crosses[at] + move[0] * dot) * shownScale;
-            int y = destination.top + (crosses[at + 1] + move[1] * dot) * shownScale;
-            int reach = crosses[at + 2] * size;
+            sunlit += crosses[3 + 6 * n + 5];
+        }
+        int flash = Twinkle.glintChoice(now, sunlit);
+        float strength = Twinkle.glintStrength(now);
+        int seen = 0;
+        for (int n = 0; n < crosses[0]; n++) {
+            int at = 3 + 6 * n;
+            int number = crosses[at + 3];
+            boolean lit = crosses[at + 5] != 0;
+            Twinkle.look(look, twinkle, now, number, crosses[at + 2], crosses[at + 4],
+                    lit, Sizes.of(number));
+            float x = destination.left + (crosses[at] + look[0] * dot) * shownScale;
+            float y = destination.top + (crosses[at + 1] + look[1] * dot) * shownScale;
+            float reach = (int) look[2] * size;
+            boolean glinting = twinkle == Twinkle.GLINT && lit && seen++ == flash
+                    && strength > 0;
+            crossPaint.setColor(Twinkle.shade(color, look[3], glinting ? strength : 0));
+            if (glinting) {
+                reach += Math.round(4 * strength) * size;
+            }
             canvas.drawRect(x - reach, y, x + reach + size, y + size, crossPaint);
             canvas.drawRect(x, y - reach, x + size, y + reach + size, crossPaint);
+            if (glinting && strength > 0.5f) {
+                // The flare's core, and short rays on the slant.
+                canvas.drawRect(x - size, y - size, x + 2 * size, y + 2 * size, crossPaint);
+                for (int k = 2; k <= 3; k++) {
+                    for (int sx = -1; sx <= 1; sx += 2) {
+                        for (int sy = -1; sy <= 1; sy += 2) {
+                            float px = x + sx * k * size;
+                            float py = y + sy * k * size;
+                            canvas.drawRect(px, py, px + size, py + size, crossPaint);
+                        }
+                    }
+                }
+            }
         }
     }
 

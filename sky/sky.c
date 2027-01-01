@@ -180,6 +180,13 @@ int xearth_sky_satellites(XEarthFrame *frame, const XEarthView *view,
   if (tint)
     for (int i = 0; i < 3; i++)
       color[i] = tint[i];
+  double overhead[XEARTH_BODIES][2], sun[3];
+  xearth_bodies(view->time, overhead);
+  double lat = overhead[XEARTH_SUN][0] * RADIANS;
+  double ra = overhead[XEARTH_SUN][1] * RADIANS + xearth_sidereal(view->time);
+  sun[0] = cos(lat) * cos(ra);
+  sun[1] = cos(lat) * sin(ra);
+  sun[2] = sin(lat);
 
   for (int n = 0; n < count; n++)
   {
@@ -197,7 +204,12 @@ int xearth_sky_satellites(XEarthFrame *frame, const XEarthView *view,
                        elements[n].number == 48274 ? "CSS" : NULL;
     int arm = name ? 2 : 1;
     if (marks)
-      marks[shown] = (XEarthMark) { x, y, arm, elements[n].number };
+    {
+      /* in the Earth's shadow: behind it from the Sun and inside its width */
+      double along = dot3(p, sun), off = dot3(p, p) - along * along;
+      marks[shown] = (XEarthMark) { x, y, arm, elements[n].number,
+        (int) ((sqrt(dot3(p, p)) - 1) * 6378), !(along < 0 && off < 1) };
+    }
     else
       for (int i = -arm; i <= arm; i++)
       {
