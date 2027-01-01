@@ -41,5 +41,19 @@
                 android:name="android.service.dream"
                 android:resource="@xml/dream" />
         </service>
+
+        <!-- Prototype: the globe as a live wallpaper. -->
+        <service
+            android:name=".XearthWallpaper"
+            android:exported="true"
+            android:label="${appLabel}"
+            android:permission="android.permission.BIND_WALLPAPER">
+            <intent-filter>
+                <action android:name="android.service.wallpaper.WallpaperService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.wallpaper"
+                android:resource="@xml/wallpaper" />
+        </service>
     </application>
 </manifest>

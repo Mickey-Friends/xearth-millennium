@@ -50,6 +50,9 @@ final class GlobeView extends View {
     private final int lapSeconds;
     /** Frames are reused: at many a second, new ones would churn memory. */
     private final Bitmap[] buffers = new Bitmap[3];
+    /** For a live wallpaper, which has no window: what puts the view on its surface. */
+    private Runnable host;
+    private boolean hostShowing;
     /** The satellites' crosses that go with each buffer, and with the frame shown. */
     private final int[][] crossings = new int[3][3 + 6 * 400];
     /** Which of Twinkle's ways the crosses move. */
@@ -145,6 +148,33 @@ final class GlobeView extends View {
         ui.removeCallbacks(nextFrame);
         ui.removeCallbacks(tick);
         super.onDetachedFromWindow();
+    }
+
+    /** Lets a wallpaper stand in for the window this view does not have. */
+    void host(Runnable redraw, boolean showing) {
+        host = redraw;
+        hostShowing = showing;
+        ui.removeCallbacks(refresh);
+        ui.removeCallbacks(nextFrame);
+        ui.removeCallbacks(tick);
+        if (showing) {
+            invalidate();
+            requestFrame();
+            ui.postDelayed(refresh, REFRESH_MILLIS);
+        }
+    }
+
+    private boolean showing() {
+        return host != null ? hostShowing
+                : isAttachedToWindow() && getWindowVisibility() == VISIBLE;
+    }
+
+    @Override
+    public void invalidate() {
+        super.invalidate();
+        if (host != null && hostShowing) {
+            host.run();
+        }
     }
 
     /** Draws a new frame. Requests made while one is in progress are merged. */
@@ -244,7 +274,7 @@ final class GlobeView extends View {
                     requestFrame();
                 } else if ((lapSeconds > 0 || Look.isVector(drawStyle) || satellites || planes || starlink
                         || layers != 0)
-                        && isAttachedToWindow() && getWindowVisibility() == VISIBLE) {
+                        && showing()) {
                     // A vector picture never rests: the beam keeps going round.
                     if (lapSeconds > 0 && !writing) {
                         logPace(took);

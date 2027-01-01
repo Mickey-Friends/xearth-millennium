@@ -252,6 +252,13 @@ public final class SaverSettings extends Activity {
 
         ScrollView scroll = new ScrollView(this);
         scroll.setFitsSystemWindows(true);
+        android.widget.Button wallpaper = new android.widget.Button(this);
+        wallpaper.setText("Try as live wallpaper (prototype)");
+        wallpaper.setOnClickListener(v -> startActivity(new android.content.Intent(
+                android.app.WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER)
+                .putExtra(android.app.WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,
+                        new android.content.ComponentName(this, XearthWallpaper.class))));
+        page.addView(wallpaper, 0);
         scroll.addView(page);
         setContentView(scroll);
     }
