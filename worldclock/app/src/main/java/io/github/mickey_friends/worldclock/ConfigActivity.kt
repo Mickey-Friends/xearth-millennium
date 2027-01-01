@@ -1,10 +1,13 @@
 package io.github.mickey_friends.worldclock
 
 import android.app.Activity
+import android.app.TimePickerDialog
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
 import android.os.Bundle
+import android.text.format.DateFormat
+import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.AutoCompleteTextView
@@ -17,6 +20,8 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.glance.appwidget.updateAll
 import java.time.ZoneId
+import java.util.Date
+import java.util.TimeZone
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 
@@ -24,7 +29,14 @@ private const val HOME = "Home (this phone's time zone)"
 
 /** Cities and nicknames, one row each. */
 class ConfigActivity : Activity() {
-    private class Row(val view: LinearLayout, val city: AutoCompleteTextView, val nickname: EditText, val hours: List<EditText>)
+    private class Row(
+        val city: AutoCompleteTextView,
+        val nickname: EditText,
+        val timePanel: LinearLayout,
+        val minutes: IntArray,
+    )
+
+    private var useTimeUntil = false
 
     private val rows = mutableListOf<Row>()
     private lateinit var list: LinearLayout
@@ -42,7 +54,18 @@ class ConfigActivity : Activity() {
         super.onCreate(state)
         val pad = (16 * resources.displayMetrics.density).toInt()
         val page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(pad, pad, pad, pad) }
-        page.addView(TextView(this).apply { text = "World clock: pick each city and, if you like, a nickname. Under each: usual wake, lunch and bed times (24-hour), used by the time-until widget."; textSize = 16f })
+        page.addView(TextView(this).apply { text = "Pick each city and, if you like, a nickname."; textSize = 16f })
+        useTimeUntil = Store.useTimeUntil(this)
+        page.addView(Switch(this).apply {
+            text = "Use time-until"
+            minHeight = (48 * resources.displayMetrics.density).toInt()
+            isChecked = useTimeUntil
+            setOnCheckedChangeListener { _, on ->
+                useTimeUntil = on
+                Store.setUseTimeUntil(this@ConfigActivity, on)
+                rows.forEach { it.timePanel.visibility = if (on) View.VISIBLE else View.GONE }
+            }
+        })
         list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         page.addView(list)
         page.addView(Switch(this).apply {
@@ -80,24 +103,57 @@ class ConfigActivity : Activity() {
         }
         val nickname = EditText(this).apply { setSingleLine(); hint = "nickname"; setText(place.nickname) }
         val line = LinearLayout(this)
-        val hours = listOf(place.wake, place.lunch, place.bed).map { minute ->
-            EditText(this).apply { setSingleLine(); setText(clockText(minute)); textSize = 14f; setSelectAllOnFocus(true) }
-        }
         val block = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val times = LinearLayout(this)
-        listOf("wake", "lunch", "bed").zip(hours).forEach { (label, field) ->
-            times.addView(TextView(this).apply { text = label; textSize = 12f })
-            times.addView(field, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        val times = LinearLayout(this).apply {
+            visibility = if (useTimeUntil) View.VISIBLE else View.GONE
+        }
+        val minutes = intArrayOf(place.wake, place.lunch, place.bed)
+        listOf("Wake", "Lunch", "Bed").forEachIndexed { i, label ->
+            val slot = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = android.view.Gravity.CENTER_HORIZONTAL
+            }
+            val timeButton = Button(this).apply {
+                isAllCaps = false
+                setPadding(0, paddingTop, 0, paddingBottom)
+                minWidth = 0
+                minimumWidth = 0
+                textSize = 14f
+            }
+            fun refreshLabel() {
+                val value = displayTime(minutes[i])
+                timeButton.text = value
+                timeButton.contentDescription = "${place.name}, $label, $value"
+            }
+            refreshLabel()
+            timeButton.setOnClickListener {
+                TimePickerDialog(
+                    this,
+                    { _, hour, minute -> minutes[i] = hour * 60 + minute; refreshLabel() },
+                    minutes[i] / 60,
+                    minutes[i] % 60,
+                    DateFormat.is24HourFormat(this),
+                ).show()
+            }
+            slot.addView(TextView(this).apply { text = label; textSize = 12f })
+            slot.addView(timeButton, LinearLayout.LayoutParams(-1, -2))
+            times.addView(slot, LinearLayout.LayoutParams(0, -2, 1f))
         }
         block.addView(line)
         block.addView(times)
-        val row = Row(block, city, nickname, hours)
+        val row = Row(city, nickname, times, minutes)
         line.addView(city, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 3f))
         line.addView(nickname, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 2f))
         line.addView(button("x") { rows.remove(row); list.removeView(block) }.apply { minWidth = 0; minimumWidth = 0 })
         rows.add(row)
         list.addView(block)
     }
+
+    // These are wall-clock values, not instants in a city. Use a fixed zone for
+    // formatting so a DST gap cannot move a saved time forward by an hour.
+    private fun displayTime(minute: Int): String = DateFormat.getTimeFormat(this).apply {
+        timeZone = TimeZone.getTimeZone("UTC")
+    }.format(Date(minute * 60_000L))
 
     private fun result() = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
 
@@ -118,12 +174,7 @@ class ConfigActivity : Activity() {
                 row.city.error = "Pick a city from the list"
                 return false
             }
-            val minutes = row.hours.map { field ->
-                parseClock(field.text.toString()) ?: run {
-                    field.error = "A time such as 7:00 or 23:00"
-                    return false
-                }
-            }
+            val minutes = row.minutes
             Place(zone, row.nickname.text.toString().trim(), minutes[0], minutes[1], minutes[2])
         }
         if (places.isEmpty()) {

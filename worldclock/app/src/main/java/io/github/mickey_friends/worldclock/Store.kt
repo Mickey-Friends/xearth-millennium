@@ -27,6 +27,12 @@ object Store {
         bright.value = on
     }
 
+    fun useTimeUntil(context: Context): Boolean = prefs(context).getBoolean("useTimeUntil", false)
+
+    fun setUseTimeUntil(context: Context, on: Boolean) {
+        prefs(context).edit().putBoolean("useTimeUntil", on).apply()
+    }
+
     fun save(context: Context, places: List<Place>) {
         prefs(context).edit().putString("places", encode(places)).apply()
         current.value = places
