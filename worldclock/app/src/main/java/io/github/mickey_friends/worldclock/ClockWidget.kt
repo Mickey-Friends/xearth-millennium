@@ -15,6 +15,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
+import androidx.glance.LocalSize
+import androidx.glance.appwidget.SizeMode
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.AndroidRemoteViews
 import androidx.glance.appwidget.GlanceAppWidget
@@ -29,12 +31,15 @@ import androidx.glance.layout.fillMaxHeight
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.padding
+import androidx.glance.layout.height
 import java.time.Instant
 import java.time.ZoneId
 
 private val card = Color(0xE6101622)
 
 abstract class ClockWidget(private val across: Boolean, private val until: Boolean = false) : GlanceAppWidget() {
+    override val sizeMode = SizeMode.Exact
+
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val flow = Store.places(context)
         val bright = Store.timesBright(context)
@@ -56,16 +61,20 @@ abstract class ClockWidget(private val across: Boolean, private val until: Boole
         }
         androidx.compose.runtime.SideEffect { tickLater(context, receiver, places, home, now, until) }
         val open = actionStartActivity(Intent().setComponent(ComponentName(context, ConfigActivity::class.java)))
-        val box = GlanceModifier.fillMaxSize().background(card).cornerRadius(20.dp).padding(horizontal = 4.dp, vertical = 6.dp).clickable(open)
+        val pad = if (until) 6.dp else 2.dp
+        val box = GlanceModifier.fillMaxSize().background(card).cornerRadius(20.dp).padding(horizontal = 4.dp, vertical = pad).clickable(open)
         if (across) {
             Row(box) {
                 places.forEach { AndroidRemoteViews(widgetCell(context, it, timesBright, false, home, now), GlanceModifier.defaultWeight().fillMaxHeight()) }
             }
         } else {
+            val rowHeight = ((LocalSize.current.height.value - 2 * pad.value) / places.size.coerceAtLeast(1))
+                .coerceIn(1f, 44f).dp
             Column(box.padding(horizontal = 10.dp)) {
                 val first = if (until) soonest(places, home, now) else -1
                 places.forEachIndexed { i, place ->
-                    AndroidRemoteViews(widgetCell(context, place, timesBright, i == first, home, now), GlanceModifier.defaultWeight().fillMaxWidth())
+                    val row = if (until) GlanceModifier.defaultWeight() else GlanceModifier.height(rowHeight)
+                    AndroidRemoteViews(widgetCell(context, place, timesBright, i == first, home, now), row.fillMaxWidth())
                 }
             }
         }
