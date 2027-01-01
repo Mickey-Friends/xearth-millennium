@@ -30,27 +30,41 @@ import java.util.concurrent.Executors;
  * Orbits of the brightest satellites, from CelesTrak, kept on the phone.
  * Its usage policy (https://celestrak.org/usage-policy.php) asks for one
  * download per update, and for software to stop when it gets an error: so
- * this asks at most every 6 hours, and waits a day after any refusal.
+ * this asks at most every 6 hours (every 12 for the big Starlink list), and
+ * waits a day after any refusal.
  */
 final class Satellites {
     private static final String SOURCE =
-            "https://celestrak.org/NORAD/elements/gp.php?GROUP=visual&FORMAT=csv";
-    private static final long FRESH = 6 * 60 * 60 * 1000L;
+            "https://celestrak.org/NORAD/elements/gp.php?FORMAT=csv&GROUP=";
+
+    /** The brightest satellites, and the whole Starlink fleet. */
+    static final Satellites BRIGHT = new Satellites("visual", "satellites", 6);
+    static final Satellites STARLINK = new Satellites("starlink", "starlink", 12);
+
+    private final String group;
+    private final String name;
+    private final long fresh;
+    private boolean loaded;
+
+    private Satellites(String group, String name, int hours) {
+        this.group = group;
+        this.name = name;
+        fresh = hours * 60 * 60 * 1000L;
+    }
+
     private static final long OFFLINE_WAIT = 15 * 60 * 1000L;
     private static final long REFUSED_WAIT = 24 * 60 * 60 * 1000L;
 
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor();
-    private static boolean loaded;
-
     /**
      * Hands the renderer what is on file, and fetches anew if that is old.
      * Safe to call at every frame. done, if given, runs on the UI thread.
      */
-    static void refresh(Context context, Runnable done) {
+    void refresh(Context context, Runnable done) {
         Context app = context.getApplicationContext();
         WORKER.execute(() -> {
-            File file = new File(app.getFilesDir(), "satellites.csv");
-            SharedPreferences state = app.getSharedPreferences("satellites", Context.MODE_PRIVATE);
+            File file = new File(app.getFilesDir(), name + ".csv");
+            SharedPreferences state = app.getSharedPreferences(name, Context.MODE_PRIVATE);
             if (!loaded && file.exists()) {
                 try {
                     loaded = load(new String(Files.readAllBytes(file.toPath()),
@@ -72,18 +86,18 @@ final class Satellites {
     }
 
     /** One line on how the last fetch went. */
-    static String status(Context context) {
-        return context.getSharedPreferences("satellites", Context.MODE_PRIVATE)
+    String status(Context context) {
+        return context.getSharedPreferences(name, Context.MODE_PRIVATE)
                 .getString("status", "None fetched yet.");
     }
 
-    private static void fetch(File file, SharedPreferences state) {
+    private void fetch(File file, SharedPreferences state) {
         long now = System.currentTimeMillis();
         long wait = OFFLINE_WAIT;
         String status = "Could not reach it; will try again.";
         HttpURLConnection link = null;
         try {
-            link = (HttpURLConnection) new URL(SOURCE).openConnection();
+            link = (HttpURLConnection) new URL(SOURCE + group).openConnection();
             link.setInstanceFollowRedirects(false);
             link.setConnectTimeout(15000);
             link.setReadTimeout(15000);
@@ -97,11 +111,11 @@ final class Satellites {
                 ByteArrayOutputStream body = new ByteArrayOutputStream();
                 try (InputStream in = link.getInputStream()) {
                     byte[] part = new byte[8192];
-                    for (int n; (n = in.read(part)) > 0 && body.size() < 2_000_000; ) {
+                    for (int n; (n = in.read(part)) > 0 && body.size() < 8_000_000; ) {
                         body.write(part, 0, n);
                     }
                 }
-                wait = FRESH;
+                wait = fresh;
                 if (load(body.toString("UTF-8"))) {
                     try (FileOutputStream out = new FileOutputStream(file)) {
                         body.writeTo(out);
@@ -120,12 +134,12 @@ final class Satellites {
                 link.disconnect();
             }
         }
-        Log.i("xearth", "satellites: " + status);
+        Log.i("xearth", "satellites: " + group + " " + status);
         state.edit().putLong("notBefore", now + wait).putString("status", status).apply();
     }
 
     /** Reads CelesTrak's CSV form of the orbit messages (OMM field names). */
-    private static boolean load(String csv) throws IOException {
+    private boolean load(String csv) throws IOException {
         BufferedReader lines = new BufferedReader(new StringReader(csv));
         String header = lines.readLine();
         if (header == null) {
@@ -169,10 +183,11 @@ final class Satellites {
             System.arraycopy(orbits.get(i), 0, elements, 8 * i, 8);
             numbers[i] = (int) orbits.get(i)[8];
         }
-        Renderer.setSatellites(elements, numbers);
+        if (this == STARLINK) {
+            Renderer.setStarlink(elements, numbers);
+        } else {
+            Renderer.setSatellites(elements, numbers);
+        }
         return true;
-    }
-
-    private Satellites() {
     }
 }

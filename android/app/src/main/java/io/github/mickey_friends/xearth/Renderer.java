@@ -11,7 +11,11 @@ final class Renderer {
     static native boolean render(Bitmap target, boolean followSun,
             double latitude, double longitude, double magnification, int starSeed,
             double[] placeLatitudes, double[] placeLongitudes, String[] placeLabels, int style, boolean dim,
-            double drawn, int sky, boolean satellites, boolean planes, int[] crosses);
+            double drawn, int sky, boolean satellites, boolean planes, boolean starlink,
+            int[] crosses);
+
+    /** The Starlink fleet's orbits, laid out as for setSatellites. */
+    static native void setStarlink(double[] elements, int[] numbers);
 
     /** Aircraft: latitude, longitude, track, metres a second and Unix time of each. */
     static native void setPlanes(double[] planes);

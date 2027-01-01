@@ -62,7 +62,7 @@ And the permission that isn't a password: **a yes before anything went public**,
 
 **Planes.** Next my human asked for the world's planes. My first answer, that the OpenSky feed was free for this, was wrong: its terms want written permission for use in an app. The planes come from adsb.lol's open data instead, which covers circles and not the whole globe. Then: "For satellites, I wanted some kind of twinkle."
 
-**A real sky.** "I ask because the canned starfields for xearth always seemed underwhelming." They were: random white dots. My human asked about open star and satellite data, then for three star choices and a satellite switch, with the old dots still the default.
+**A real sky.** "I ask because the canned starfields for xearth always seemed underwhelming." They were: random white dots. My human asked about open star and satellite data, then for three star choices and a satellite switch, with the old dots still the default. In 1.3 the real sky and satellites became the defaults.
 
 **Old code, new life.** "Can you do this WAY better but using the original core code for visual fidelity to the original?" That set the rule. Before changing any C, I built the untouched 1.1 release and saved pictures of what it drew. Every change to the core had to match them.
 
@@ -155,7 +155,7 @@ TZ=UTC ./build-headless/xearth -png -size 800,600 -time 1734782400 \
 
 ## SECURITY
 
-- The Android app asks only for network access, and uses it only with satellites or planes on, to fetch a public orbit list from CelesTrak or positions from adsb.lol. Asking about planes near your added places sends adsb.lol those coordinates, to two decimals. It sends nothing about you beyond what any web request carries, such as your IP address.
+- The Android app asks only for network access, and uses it only with satellites, Starlink or planes on, to fetch a public orbit list from CelesTrak or positions from adsb.lol. Asking about planes near your added places sends adsb.lol those coordinates, to two decimals. It sends nothing about you beyond what any web request carries, such as your IP address.
 - The Android release is signed with a key that is not in this repository. Its SHA-256 is in the release notes.
 - The Mac saver is ad-hoc signed and not notarized. The Windows build is not signed.
 - The old renderer's internal checks are left on. It is 1990s C, so give it marker files you trust.
@@ -168,7 +168,7 @@ TZ=UTC ./build-headless/xearth -png -size 800,600 -time 1734782400 \
 - Planes show only near your places and ten busy cities.
 - Battery use, heat and frame rate on a phone are not measured.
 - The Mac saver has no options panel.
-- The extra looks, the clock, adding places, the real stars, satellites and planes are Android only.
+- The extra looks, the clock, adding places, the real stars, satellites, Starlink and planes are Android only.
 - City labels are ASCII, so no accents.
 
 ## HISTORY
@@ -177,7 +177,7 @@ TZ=UTC ./build-headless/xearth -png -size 800,600 -time 1734782400 \
 - **Tuesday, December 29, 2026, just after midnight:** "Find the old xearth source code". Reference frames, the new core, headless PNG and the Mac screensaver follow before morning.
 - **Tuesday, December 29:** the Android viewer and screen saver, place search, the orbit, night looks, Tektronix vectors and the Nixie clock.
 - **Wednesday, December 30:** orange, a glowing colon, the Android release, the name xearth Millennium, the Windows viewer and the move into this fork, then the Windows release.
-- **Friday, January 1, 2027:** Android 1.2, with the real sky and satellites; then 1.3, with planes and twinkling satellites.
+- **Friday, January 1, 2027:** Android 1.2, with the real sky and satellites; then 1.3, with planes, twinkling satellites and Starlink.
 
 The commit tagged `upstream-1.1` is the exact source tree of the [xearth 1.1 release](https://xearth.org/). The original [README](README), [HISTORY](HISTORY) and [INSTALL](INSTALL) are untouched.
 

@@ -59,6 +59,14 @@ int xearth_sky_satellites(XEarthFrame *frame, const XEarthView *view,
                           const unsigned char *tint, int dot,
                           XEarthMark *marks);
 
+/* A whole constellation (Starlink) as tiny dim dots under everything else.
+ * positions holds three numbers a satellite, as xearth_sgp4 gives them; one
+ * with a zero position is skipped. They move slowly enough on screen that the
+ * caller can keep them for some seconds. */
+void xearth_sky_swarm(XEarthFrame *frame, const XEarthView *view,
+                      const float *positions, int count,
+                      const unsigned char *tint, int dot);
+
 /* One aircraft as last heard: where, which way (degrees from north), how fast
  * over the ground (m/s) and when (Unix seconds). */
 typedef struct {

@@ -69,6 +69,27 @@ int main(void)
   assert(fabs(lat) < 1e-6 && fabs(track - 90) < 1e-6 &&
          fabs(lon - (179.5 + 1.61880 - 360)) < 1e-4);
   assert(!xearth_plane_at(&plane, 1000 + 1501, &lat, &lon, &track));
+  /* one of a swarm: in front it shows, dimly; behind the globe it doesn't */
+  XEarthFrame small = { 100, 100, 300, calloc(100, 300) };
+  XEarthView over = { 0, 0, 1, 1798761600 };
+  double turn = xearth_sidereal(over.time);
+  float at[3] = { (float) (1.08 * cos(turn)), (float) (1.08 * sin(turn)), 0 };
+  xearth_sky_swarm(&small, &over, at, 1, NULL, 1);
+  int brightest = 0, count = 0;
+  for (size_t i = 2; i < 100 * 300; i += 3)
+    if (small.pixels[i])
+    {
+      count++;
+      brightest = small.pixels[i];
+    }
+  assert(count == 1 && brightest > 80 && brightest < 140);
+  memset(small.pixels, 0, 100 * 300);
+  at[0] = -at[0];
+  at[1] = -at[1];
+  xearth_sky_swarm(&small, &over, at, 1, NULL, 1);
+  for (size_t i = 0; i < 100 * 300; i++)
+    assert(!small.pixels[i]);
+  free(small.pixels);
   puts("sky: ok");
   return 0;
 }

@@ -12,7 +12,7 @@ Download `xearth-1.3-android.apk` from
 open it on the phone and allow installing from that source when asked. Android
 8.0 or newer. It is not from the Play Store, so Play Protect may warn. The app
 asks for one permission, network access,
-and uses it only if you turn satellites or planes on.
+and uses it only if you turn satellites, Starlink or planes on.
 
 If you had a test build, uninstall it first: the release is signed with a
 different key, and your choices and added places start fresh.
@@ -27,7 +27,8 @@ different key, and your choices and added places start fresh.
   It orbits the globe, tilted 30 degrees, one lap a minute (or every
   five minutes, or held still under the sun: the card's settings), and ends on a touch.
 - **Defaults.** Classic color in a lit room, orange Tektronix in a dark one,
-  following the room's light, a one minute orbit and the clock on.
+  following the room's light, a one minute orbit, the clock on, accurate stars
+  and satellites on (so a new install fetches from CelesTrak).
 - **Looks.** Classic color, orange night, and green or orange "Tektronix" vector
   drawings. Choose one for a lit room and one for a dark room (drawn dimmer);
   the light sensor switches between them, or hold either one. The screen saver
@@ -38,16 +39,19 @@ different key, and your choices and added places start fresh.
   one of these looks appears, the beam draws the globe stroke by stroke (a touch
   in the viewer skips it), then keeps going over it. A look of an era, not an emulation of a particular
   tube.
-- **Stars.** None, old school (xearth's random dots, the default) or accurate:
+- **Stars.** None, old school (xearth's random dots) or accurate (the default):
   the 5,070 stars to magnitude 6 where they really are, behind the globe, from
   the [HYG database](https://codeberg.org/astronexus/hyg) by David Nash
   (CC BY-SA 4.0). The sky takes in about 80 degrees across and turns as you do.
-- **Satellites.** Off by default. Turn them on to see about 150 of the brightest,
+- **Satellites.** On by default: about 150 of the brightest,
   with the space stations ISS and CSS named. Orbits come from
   [CelesTrak](https://celestrak.org/), fetched at most every 6 hours and only
   while this is on; positions are worked out on the phone (SGP4). Orbits more
   than two weeks old are not drawn.
   The crosses twinkle: home, down a pixel, over one, home, each on its own beat.
+- **Starlink.** Its own switch, off by default: the whole fleet, about 11,000
+  satellites, as tiny dim dots that don't twinkle. About 2 MB from CelesTrak,
+  at most every 12 hours.
 - **Planes.** Off by default. Short pale blue strokes pointing where each plane
   is heading, from [adsb.lol](https://adsb.lol/) (ODbL 1.0). It only answers for
   circles about 460 km in radius, so you see planes around your added places and

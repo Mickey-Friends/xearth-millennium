@@ -196,7 +196,11 @@ final class GlobeView extends View {
         final int sky = SaverSettings.stars(getContext());
         final boolean satellites = SaverSettings.satellites(getContext());
         if (satellites) {
-            Satellites.refresh(getContext(), null);
+            Satellites.BRIGHT.refresh(getContext(), null);
+        }
+        final boolean starlink = SaverSettings.starlink(getContext());
+        if (starlink) {
+            Satellites.STARLINK.refresh(getContext(), null);
         }
         final boolean planes = SaverSettings.planes(getContext());
         if (planes) {
@@ -216,7 +220,7 @@ final class GlobeView extends View {
             boolean ok = Renderer.render(frame, followTheSun, viewLatitude, viewLongitude,
                     magnification, starSeed,
                     places.latitudes, places.longitudes, places.labels, drawStyle, drawDim,
-                    drawn, sky, satellites, planes, found);
+                    drawn, sky, satellites, planes, starlink, found);
             long took = SystemClock.elapsedRealtime() - began;
             ui.post(() -> {
                 rendering = false;
@@ -228,7 +232,7 @@ final class GlobeView extends View {
                 }
                 if (stale) {
                     requestFrame();
-                } else if ((lapSeconds > 0 || Look.isVector(drawStyle) || satellites || planes)
+                } else if ((lapSeconds > 0 || Look.isVector(drawStyle) || satellites || planes || starlink)
                         && isAttachedToWindow() && getWindowVisibility() == VISIBLE) {
                     // A vector picture never rests: the beam keeps going round.
                     if (lapSeconds > 0 && !writing) {

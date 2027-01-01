@@ -194,6 +194,32 @@ int xearth_sky_satellites(XEarthFrame *frame, const XEarthView *view,
   return shown;
 }
 
+void xearth_sky_swarm(XEarthFrame *frame, const XEarthView *view,
+                      const float *positions, int count,
+                      const unsigned char *tint, int dot)
+{
+  double right[3], up[3], out[3];
+  double color[3] = { 170, 145, 235 };
+  double radius = globe(frame, view);
+  int size = dot > 1 ? dot - 1 : 1;
+  axes(view, xearth_sidereal(view->time), right, up, out);
+  if (tint)
+    for (int i = 0; i < 3; i++)
+      color[i] = tint[i];
+
+  for (int n = 0; n < count; n++)
+  {
+    double p[3] = { positions[3*n], positions[3*n+1], positions[3*n+2] };
+    if (p[0] == 0 && p[1] == 0 && p[2] == 0)
+      continue;
+    double px = dot3(p, right), py = dot3(p, up);
+    if (dot3(p, out) < 0 && hypot(px, py) < 1)
+      continue;
+    block(frame, (int) floor(frame->width / 2.0 + px * radius),
+          (int) floor(frame->height / 2.0 - py * radius), size, color, 0.5);
+  }
+}
+
 int xearth_plane_at(const XEarthPlane *plane, double t,
                     double *latitude, double *longitude, double *track)
 {

@@ -47,7 +47,11 @@ public final class SaverSettings extends Activity {
     }
 
     static int stars(Context context) {
-        return store(context).getInt("stars", SKY_OLD_SCHOOL);
+        return store(context).getInt("stars", SKY_REAL);
+    }
+
+    static boolean starlink(Context context) {
+        return store(context).getBoolean("starlink", false);
     }
 
     static boolean planes(Context context) {
@@ -55,7 +59,7 @@ public final class SaverSettings extends Activity {
     }
 
     static boolean satellites(Context context) {
-        return store(context).getBoolean("satellites", false);
+        return store(context).getBoolean("satellites", true);
     }
 
     static boolean clock(Context context) {
@@ -160,6 +164,20 @@ public final class SaverSettings extends Activity {
         });
         describeOrbits(orbits, satellites(this));
 
+        CheckBox starlink = new CheckBox(this);
+        starlink.setText("Show Starlink, thousands of tiny dots");
+        starlink.setTextSize(17);
+        starlink.setMinHeight(dp(48));
+        starlink.setChecked(starlink(this));
+        page.addView(starlink);
+        TextView fleet = new TextView(this);
+        page.addView(fleet);
+        starlink.setOnCheckedChangeListener((view, on) -> {
+            store(this).edit().putBoolean("starlink", on).apply();
+            describeFleet(fleet, on);
+        });
+        describeFleet(fleet, starlink(this));
+
         heading(page, "Planes");
         CheckBox planes = new CheckBox(this);
         planes.setText("Show planes near your places and busy hubs");
@@ -181,6 +199,16 @@ public final class SaverSettings extends Activity {
         setContentView(scroll);
     }
 
+    private void describeFleet(TextView into, boolean on) {
+        into.setText("About 2 MB from CelesTrak, at most every 12 hours, and "
+                + "only while this is on.");
+        if (on) {
+            Satellites.STARLINK.refresh(this, () -> into.setText(
+                    "Starlink orbits from CelesTrak. "
+                            + Satellites.STARLINK.status(this)));
+        }
+    }
+
     private void describeFlights(TextView into, boolean on) {
         into.setText("Uses the internet: positions come from adsb.lol, within "
                 + "about 460 km of your places and ten busy cities, every 20 "
@@ -195,8 +223,8 @@ public final class SaverSettings extends Activity {
         into.setText("Uses the internet: orbits come from CelesTrak, at most "
                 + "every 6 hours, and only while this is on.");
         if (on) {
-            Satellites.refresh(this, () -> into.setText(
-                    "Orbits from CelesTrak. " + Satellites.status(this)));
+            Satellites.BRIGHT.refresh(this, () -> into.setText(
+                    "Orbits from CelesTrak. " + Satellites.BRIGHT.status(this)));
         }
     }
 
@@ -245,7 +273,7 @@ public final class SaverSettings extends Activity {
                 Bitmap bitmap = Bitmap.createBitmap(360, 360, Bitmap.Config.ARGB_8888);
                 if (Renderer.render(bitmap, false, 25, -85, 1, 1990,
                         new double[0], new double[0], new String[0], style, dim, -1,
-                        SKY_OLD_SCHOOL, false, false, null)) {
+                        SKY_OLD_SCHOOL, false, false, false, null)) {
                     runOnUiThread(() -> picture.setImageBitmap(bitmap));
                 }
             });

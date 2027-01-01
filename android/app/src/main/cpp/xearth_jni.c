@@ -5,8 +5,10 @@
 #include "xearth_render.h"
 #include <android/bitmap.h>
 #include <jni.h>
+#include <math.h>
 #include <pthread.h>
 #include <stdint.h>
+#include <stdlib.h>
 
 void sun_position(time_t, double *, double *);
 
@@ -21,6 +23,8 @@ void sun_position(time_t, double *, double *);
 #define SKY_REAL 2
 #define MAX_SATELLITES 400
 #define MAX_PLANES 2000
+#define MAX_SWARM 16000
+#define SWARM_SECONDS 10
 #define TEK_DIM 0.36
 #define ORANGE_DIM 0.62   /* orange carries less light than green or amber */
 
@@ -37,6 +41,27 @@ static XEarthElements satellite[MAX_SATELLITES];
 static int satellite_count;
 static XEarthPlane plane[MAX_PLANES];
 static int plane_count;
+static XEarthElements swarm[MAX_SWARM];
+static float swarm_at[3 * MAX_SWARM];
+static int swarm_count;
+static time_t swarm_time;
+
+/* Thousands of orbits are too many to work out at every frame. */
+static void place_swarm(time_t now)
+{
+  if (swarm_time && llabs((long long) (now - swarm_time)) < SWARM_SECONDS)
+    return;
+  swarm_time = now;
+  for (int i = 0; i < swarm_count; i++)
+  {
+    double p[3] = { 0, 0, 0 };
+    if (fabs((double) now - swarm[i].epoch) > 14 * 86400 ||
+        !xearth_sgp4(&swarm[i], (double) now, p))
+      p[0] = p[1] = p[2] = 0;
+    for (int k = 0; k < 3; k++)
+      swarm_at[3 * i + k] = (float) p[k];
+  }
+}
 
 /* The renderer keeps one global scene, and the viewer and the screen saver
  * can be alive in the same process. */
@@ -48,7 +73,8 @@ Java_io_github_mickey_1friends_xearth_Renderer_render(
     jdouble latitude, jdouble longitude, jdouble magnification, jint star_seed,
     jdoubleArray place_latitudes, jdoubleArray place_longitudes,
     jobjectArray place_labels, jint style, jboolean dim, jdouble drawn,
-    jint sky, jboolean satellites, jboolean planes, jintArray crosses)
+    jint sky, jboolean satellites, jboolean planes, jboolean starlink,
+    jintArray crosses)
 {
   AndroidBitmapInfo info;
   XEarthFrame frame = {0};
@@ -147,6 +173,11 @@ Java_io_github_mickey_1friends_xearth_Renderer_render(
       scale_light(&frame, by);
     if (sky == SKY_REAL)
       xearth_sky_stars(&frame, &view, tint, dot);
+    if (starlink)
+    {
+      place_swarm(options.time);
+      xearth_sky_swarm(&frame, &view, swarm_at, swarm_count, tint, dot);
+    }
     if (planes)
       xearth_sky_planes(&frame, &view, plane, plane_count, tint, dot);
     if (satellites)
@@ -224,25 +255,43 @@ Java_io_github_mickey_1friends_xearth_Renderer_sunPosition(JNIEnv *env, jclass c
 }
 
 /* Eight numbers a satellite, in the order of XEarthElements. */
-JNIEXPORT void JNICALL
-Java_io_github_mickey_1friends_xearth_Renderer_setSatellites(
-    JNIEnv *env, jclass cls, jdoubleArray values, jintArray numbers)
+static int take_elements(JNIEnv *env, jdoubleArray values, jintArray numbers,
+                         XEarthElements *into, int most)
 {
-  (void) cls;
   int count = (*env)->GetArrayLength(env, numbers);
-  if (count > MAX_SATELLITES)
-    count = MAX_SATELLITES;
-  pthread_mutex_lock(&renderer);
+  if (count > most)
+    count = most;
   for (int i = 0; i < count; i++)
   {
     double v[8];
     jint number;
     (*env)->GetDoubleArrayRegion(env, values, 8 * i, 8, v);
     (*env)->GetIntArrayRegion(env, numbers, i, 1, &number);
-    satellite[i] = (XEarthElements) { v[0], v[1], v[2], v[3], v[4], v[5],
-                                      v[6], v[7], number };
+    into[i] = (XEarthElements) { v[0], v[1], v[2], v[3], v[4], v[5],
+                                 v[6], v[7], number };
   }
-  satellite_count = count;
+  return count;
+}
+
+JNIEXPORT void JNICALL
+Java_io_github_mickey_1friends_xearth_Renderer_setSatellites(
+    JNIEnv *env, jclass cls, jdoubleArray values, jintArray numbers)
+{
+  (void) cls;
+  pthread_mutex_lock(&renderer);
+  satellite_count = take_elements(env, values, numbers, satellite,
+                                  MAX_SATELLITES);
+  pthread_mutex_unlock(&renderer);
+}
+
+JNIEXPORT void JNICALL
+Java_io_github_mickey_1friends_xearth_Renderer_setStarlink(
+    JNIEnv *env, jclass cls, jdoubleArray values, jintArray numbers)
+{
+  (void) cls;
+  pthread_mutex_lock(&renderer);
+  swarm_count = take_elements(env, values, numbers, swarm, MAX_SWARM);
+  swarm_time = 0;
   pthread_mutex_unlock(&renderer);
 }
 
