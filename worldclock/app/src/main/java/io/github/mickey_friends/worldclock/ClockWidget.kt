@@ -7,6 +7,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.widget.RemoteViews
+import android.view.View
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -36,7 +37,6 @@ private val card = Color(0xE6101622)
 abstract class ClockWidget(private val across: Boolean, private val until: Boolean = false) : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val flow = Store.places(context)
-        if (until) tickLater(context)
         val bright = Store.timesBright(context)
         provideContent {
             val places by flow.collectAsState()
@@ -47,27 +47,37 @@ abstract class ClockWidget(private val across: Boolean, private val until: Boole
 
     @Composable
     private fun Clocks(context: Context, places: List<Place>, timesBright: Boolean) {
+        val home = ZoneId.systemDefault()
+        val now = Instant.now()
+        val receiver = when {
+            across -> HorizontalReceiver::class.java
+            until -> UntilReceiver::class.java
+            else -> VerticalReceiver::class.java
+        }
+        androidx.compose.runtime.SideEffect { tickLater(context, receiver, places, home, now, until) }
         val open = actionStartActivity(Intent().setComponent(ComponentName(context, ConfigActivity::class.java)))
         val box = GlanceModifier.fillMaxSize().background(card).cornerRadius(20.dp).padding(horizontal = 4.dp, vertical = 6.dp).clickable(open)
         if (across) {
             Row(box) {
-                places.forEach { AndroidRemoteViews(cell(context, it, timesBright), GlanceModifier.defaultWeight().fillMaxHeight()) }
+                places.forEach { AndroidRemoteViews(widgetCell(context, it, timesBright, false, home, now), GlanceModifier.defaultWeight().fillMaxHeight()) }
             }
         } else {
             Column(box.padding(horizontal = 10.dp)) {
-                val first = if (until) soonest(places, ZoneId.systemDefault(), Instant.now()) else -1
+                val first = if (until) soonest(places, home, now) else -1
                 places.forEachIndexed { i, place ->
-                    AndroidRemoteViews(cell(context, place, timesBright, i == first), GlanceModifier.defaultWeight().fillMaxWidth())
+                    AndroidRemoteViews(widgetCell(context, place, timesBright, i == first, home, now), GlanceModifier.defaultWeight().fillMaxWidth())
                 }
             }
         }
     }
 
-    private fun cell(context: Context, place: Place, timesBright: Boolean, next: Boolean = false): RemoteViews = cell(
+    private fun widgetCell(context: Context, place: Place, timesBright: Boolean, next: Boolean, home: ZoneId, now: Instant): RemoteViews = cell(
         context, place,
         if (across) R.layout.cell_across else if (until) R.layout.cell_until else R.layout.cell_down,
         next,
         timesBright,
+        home,
+        now,
     )
 }
 
@@ -81,27 +91,27 @@ internal fun cell(
     layout: Int,
     soonest: Boolean = false,
     timesBright: Boolean = true,
+    home: ZoneId = ZoneId.systemDefault(),
+    now: Instant = Instant.now(),
 ): RemoteViews {
-    val home = ZoneId.systemDefault()
     val zone = place.zoneId(home)
-    val now = Instant.now()
     val views = RemoteViews(context.packageName, layout)
+    var accessibleName = place.name
     views.setTextViewText(R.id.name, place.name)
     // Dimmed, the name steps back behind the time; otherwise they match.
     views.setTextColor(R.id.name, if (timesBright) 0xFFB8C4D6.toInt() else 0xFFFFFFFF.toInt())
-    // The offset travels inside the clock's own pattern, so one line holds it all.
-    val away = offset(zone, home, now)
-    val tail = "EEE" + if (away.isEmpty()) "" else " '$away'"
+    val day = relativeDay(zone, home, now)
+    views.setViewVisibility(R.id.previous_day, if (day < 0) View.VISIBLE else View.INVISIBLE)
+    views.setViewVisibility(R.id.next_day, if (day > 0) View.VISIBLE else View.INVISIBLE)
+    views.setString(R.id.time, "setTimeZone", zone.id)
     val until = layout == R.layout.cell_until
-    views.setCharSequence(R.id.day, "setFormat12Hour", if (until) "h:mm a $tail" else "a $tail")
-    views.setCharSequence(R.id.day, "setFormat24Hour", if (until) "HH:mm $tail" else tail)
-    views.setString(R.id.day, "setTimeZone", zone.id)
     if (until) {
         views.setTextViewText(R.id.until, phrase(next(place, zone, now)))
         // Who can be rung, and whose day turns next, stand out; sleepers recede.
         val state = call(place, zone, now)
         if (place.zone.isNotEmpty()) {
-            views.setTextViewText(R.id.name, place.name + " \u00b7 " + state.words)
+            accessibleName += " \u00b7 " + state.words
+            views.setTextViewText(R.id.name, accessibleName)
             views.setTextColor(
                 R.id.name,
                 when (state) {
@@ -117,9 +127,16 @@ internal fun cell(
             else -> 0xFFFFFFFF.toInt()
         }
         views.setTextColor(R.id.until, main)
-        views.setTextColor(R.id.day, if (state == Call.ASLEEP) 0xFF5C6980.toInt() else 0xFF8090A8.toInt())
-    } else {
-        views.setString(R.id.time, "setTimeZone", zone.id)
+        views.setTextColor(R.id.time, if (state == Call.ASLEEP) 0xFF8492AA.toInt() else 0xFFB8C4D6.toInt())
+    }
+    if (day != 0L) {
+        val days = kotlin.math.abs(day)
+        val whenText = when (day) {
+            -1L -> "previous day"
+            1L -> "next day"
+            else -> "$days days ${if (day < 0) "behind" else "ahead"}"
+        }
+        views.setContentDescription(R.id.name, "$accessibleName, $whenText")
     }
     return views
 }
@@ -129,23 +146,32 @@ class VerticalClock : ClockWidget(false)
 
 class UntilClock : ClockWidget(false, true)
 
-/**
- * "In 2h" goes stale, so ask to be redrawn at the next quarter hour. The alarm
- * does not wake a sleeping phone, and needs no permission.
+/** Refresh at the next relevant midnight (or quarter hour for countdowns).
+ * This inexact alarm does not wake a sleeping phone. The normal widget refresh
+ * also recomputes the lines if Android defers this alarm or the zone changes.
  */
-private fun tickLater(context: Context) {
-    val ids = AppWidgetManager.getInstance(context)
-        .getAppWidgetIds(ComponentName(context, UntilReceiver::class.java))
+private fun tickLater(
+    context: Context, receiver: Class<*>, places: List<Place>, home: ZoneId, now: Instant, until: Boolean,
+) {
+    val manager = AppWidgetManager.getInstance(context)
+    val ids = manager.getAppWidgetIds(ComponentName(context, receiver))
     if (ids.isEmpty()) return
-    val update = Intent(context, UntilReceiver::class.java)
+    val update = Intent(context, receiver)
         .setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE)
         .putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
     val pending = PendingIntent.getBroadcast(
         context, 0, update, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
+    val alarms = context.getSystemService(AlarmManager::class.java)
+    val zones = places.map { it.zoneId(home) }.filter { it != home }.toSet()
+    if (zones.isEmpty() && !until) {
+        alarms.cancel(pending)
+        return
+    }
     val quarter = 15 * 60 * 1000L
-    val at = (System.currentTimeMillis() / quarter + 1) * quarter
-    context.getSystemService(AlarmManager::class.java).setWindow(AlarmManager.RTC, at, 60_000L, pending)
+    val midnight = (zones + home).minOf { nextDayBoundary(it, now).toEpochMilli() }
+    val at = if (until) minOf(midnight, (now.toEpochMilli() / quarter + 1) * quarter) else midnight
+    alarms.set(AlarmManager.RTC, at, pending)
 }
 
 class UntilReceiver : GlanceAppWidgetReceiver() {

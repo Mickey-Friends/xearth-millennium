@@ -56,3 +56,11 @@ fun offset(place: ZoneId, home: ZoneId, at: Instant): String {
     val rest = abs(minutes) % 60
     return if (rest == 0) "$sign${hours}h" else "$sign$hours:" + rest.toString().padStart(2, '0')
 }
+
+/** Calendar day relative to the phone, not the number of hours from it. */
+fun relativeDay(place: ZoneId, home: ZoneId, at: Instant): Long =
+    at.atZone(place).toLocalDate().toEpochDay() - at.atZone(home).toLocalDate().toEpochDay()
+
+/** atStartOfDay follows zone rules, including a local midnight skipped by a clock change. */
+fun nextDayBoundary(zone: ZoneId, now: Instant): Instant =
+    now.atZone(zone).toLocalDate().plusDays(1).atStartOfDay(zone).toInstant()
