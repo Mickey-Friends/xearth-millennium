@@ -1,21 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent"
-    android:orientation="vertical" android:paddingTop="3dp" android:paddingBottom="3dp">
+    android:orientation="vertical" android:paddingTop="1dp" android:paddingBottom="1dp">
     <TextView android:id="@+id/name" android:layout_width="match_parent" android:layout_height="0dp"
-        android:layout_weight="3" android:gravity="start|center_vertical" android:maxLines="1" android:ellipsize="end"
+        android:layout_weight="3" android:gravity="start|bottom" android:maxLines="1" android:ellipsize="end"
         android:includeFontPadding="false" android:textColor="#B8C4D6" android:autoSizeTextType="uniform"
         android:autoSizeMinTextSize="8dp" android:autoSizeMaxTextSize="14dp" android:autoSizeStepGranularity="1px" />
     <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="4.6">
-        <TextClock android:id="@+id/time" android:layout_width="match_parent" android:layout_height="match_parent"
-            android:paddingTop="2dp" android:paddingBottom="2dp" android:gravity="start|center_vertical" android:maxLines="1" android:ellipsize="end"
-            android:includeFontPadding="false" android:textColor="#FFFFFF" android:autoSizeTextType="uniform"
-            android:autoSizeMinTextSize="10dp" android:autoSizeMaxTextSize="24dp" android:autoSizeStepGranularity="1px" android:format12Hour="h:mm a" android:format24Hour="HH:mm" />
-        <ImageView android:id="@+id/previous_day" android:layout_width="14dp" android:layout_height="1dp"
-            android:layout_gravity="start|top" android:background="#AABAD0" android:visibility="invisible"
-            android:importantForAccessibility="no" />
-        <ImageView android:id="@+id/next_day" android:layout_width="14dp" android:layout_height="1dp"
-            android:layout_gravity="start|bottom" android:background="#AABAD0" android:visibility="invisible"
-            android:importantForAccessibility="no" />
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:orientation="vertical" android:layout_gravity="start|top">
+            <ImageView android:id="@+id/previous_day" android:layout_width="match_parent" android:layout_height="1dp"
+                android:background="#D5E1F0" android:visibility="invisible" android:importantForAccessibility="no" />
+            <TextClock android:id="@+id/time" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:gravity="start|center_vertical" android:maxLines="1" android:ellipsize="end"
+                android:textSize="24dp" android:includeFontPadding="false" android:textColor="#FFFFFF" android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="10dp" android:autoSizeMaxTextSize="24dp" android:autoSizeStepGranularity="1px" android:format12Hour="h:mm a" android:format24Hour="HH:mm" />
+            <ImageView android:id="@+id/next_day" android:layout_width="match_parent" android:layout_height="1dp"
+                android:background="#D5E1F0" android:visibility="invisible" android:importantForAccessibility="no" />
+        </LinearLayout>
     </FrameLayout>
 </LinearLayout>
