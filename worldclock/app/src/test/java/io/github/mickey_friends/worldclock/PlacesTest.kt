@@ -50,6 +50,18 @@ class PlacesTest {
         assertEquals(null, parseClock("25:00"))
     }
 
+    @Test fun datesAcrossThePacific() {
+        val hnl = ZoneId.of("Pacific/Honolulu")
+        val cxi = ZoneId.of("Pacific/Kiritimati")
+        val midnight = Instant.parse("2027-01-01T10:00:00Z")
+        assertEquals(-1L, relativeDay(hnl, home, midnight.minusSeconds(1)))
+        assertEquals(0L, relativeDay(hnl, home, midnight))
+        assertEquals(1L, relativeDay(cxi, home, midnight))
+        assertEquals(0L, relativeDay(home, home, midnight))
+        assertEquals(midnight, nextDayBoundary(hnl, midnight.minusSeconds(1)))
+        assertEquals(2L, relativeDay(cxi, ZoneId.of("Etc/GMT+12"), midnight))
+    }
+
     @Test fun offsetsFromHome() {
         assertEquals("+5h", offset(ZoneId.of("Europe/London"), home, winter))
         assertEquals("-5h", offset(ZoneId.of("Pacific/Honolulu"), home, winter))
