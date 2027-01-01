@@ -42,7 +42,7 @@
                 android:resource="@xml/dream" />
         </service>
 
-        <!-- Prototype: the globe as a live wallpaper. -->
+        <!-- The globe as a live wallpaper. -->
         <service
             android:name=".XearthWallpaper"
             android:exported="true"

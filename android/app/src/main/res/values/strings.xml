@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="dream_description">The Earth from orbit, lit as it is now</string>
+    <string name="wallpaper_description">The Earth with day and night as they are now</string>
 </resources>

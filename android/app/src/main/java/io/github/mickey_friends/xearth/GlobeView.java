@@ -8,6 +8,7 @@ import android.graphics.Paint;
 import android.graphics.Rect;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.os.SystemClock;
 import android.util.Log;
 import android.view.GestureDetector;
@@ -33,6 +34,13 @@ final class GlobeView extends View {
     private static final long RETRACE_MILLIS = 12000;
     /** A low satellite crosses a degree in about 15 seconds. */
     private static final long SATELLITE_MILLIS = 5000;
+    /** A wallpaper moves its satellites far less often, and rests between. */
+    private static final long WALLPAPER_SATELLITE_MILLIS = 30000;
+    /** Coming back to the home screen sooner than this reuses the picture. */
+    private static final long WALLPAPER_FRESH_MILLIS = 30000;
+    /** Degrees the day and night view stands east of the sun, and north of the equator. */
+    private static final double EVENING = 65;
+    private static final double EVENING_LATITUDE = 25;
 
     private static final ExecutorService RENDER_THREAD =
             Executors.newSingleThreadExecutor();
@@ -60,6 +68,10 @@ final class GlobeView extends View {
     private int[] crosses;
     private final Paint crossPaint = new Paint();
     private int buffer;
+    /** A wallpaper: no beam, no twinkle, and few redraws. */
+    private boolean calm;
+    private long shownAt;
+    private boolean outdated;
     private double startLongitude;
     private long startMillis;
     private long renderedMillis;
@@ -150,6 +162,20 @@ final class GlobeView extends View {
         super.onDetachedFromWindow();
     }
 
+    /** Draws for a wallpaper, which is on screen for hours and must be cheap. */
+    void calm() {
+        calm = true;
+        writing = false;
+    }
+
+    /** A setting changed: the picture held for the next visit will not do. */
+    void outdate() {
+        outdated = true;
+        if (showing()) {
+            requestFrame();
+        }
+    }
+
     /** Lets a wallpaper stand in for the window this view does not have. */
     void host(Runnable redraw, boolean showing) {
         host = redraw;
@@ -159,9 +185,26 @@ final class GlobeView extends View {
         ui.removeCallbacks(tick);
         if (showing) {
             invalidate();
-            requestFrame();
+            long age = SystemClock.elapsedRealtime() - shownAt;
+            if (shown == null || outdated || age >= WALLPAPER_FRESH_MILLIS) {
+                requestFrame();
+            } else if (moving()) {
+                ui.postDelayed(nextFrame, WALLPAPER_FRESH_MILLIS - age);
+            }
             ui.postDelayed(refresh, REFRESH_MILLIS);
         }
+    }
+
+    /** Whether something on the wallpaper's globe moves between the sun's redraws. */
+    private boolean moving() {
+        return !saving() && (SaverSettings.satellites(getContext())
+                || SaverSettings.planes(getContext()) || SaverSettings.starlink(getContext())
+                || SaverSettings.layers(getContext()) != 0);
+    }
+
+    private boolean saving() {
+        PowerManager power = (PowerManager) getContext().getSystemService(Context.POWER_SERVICE);
+        return power != null && power.isPowerSaveMode();
     }
 
     private boolean showing() {
@@ -193,7 +236,7 @@ final class GlobeView extends View {
         rendering = true;
         stale = false;
         double beam = -1;
-        if (Look.isVector(style)) {
+        if (Look.isVector(style) && !calm) {
             long now = SystemClock.elapsedRealtime();
             if (drawFrom == 0) {
                 drawFrom = now;
@@ -217,6 +260,16 @@ final class GlobeView extends View {
             sun = false;
             lat = view[0];
             lon = view[1];
+        }
+        if (calm) {
+            outdated = false;
+            // Stand east of the sun, so that night is in view too.
+            if (sun && SaverSettings.terminator(getContext())) {
+                lon = Math.IEEEremainder(Renderer.sunPosition()[1] + EVENING, 360);
+                lat = EVENING_LATITUDE;
+                sun = false;
+            }
+            Log.i("xearth", "wallpaper frame");
         }
         final boolean followTheSun = sun;
         final int drawStyle = style;
@@ -268,10 +321,16 @@ final class GlobeView extends View {
                     shown = frame;
                     crosses = found;
                     shownScale = frameScale;
+                    shownAt = SystemClock.elapsedRealtime();
                     invalidate();
                 }
                 if (stale) {
                     requestFrame();
+                } else if (calm) {
+                    ui.removeCallbacks(nextFrame);
+                    if (showing() && moving()) {
+                        ui.postDelayed(nextFrame, WALLPAPER_SATELLITE_MILLIS);
+                    }
                 } else if ((lapSeconds > 0 || Look.isVector(drawStyle) || satellites || planes || starlink
                         || layers != 0)
                         && showing()) {
@@ -313,7 +372,7 @@ final class GlobeView extends View {
             // The tubes are never quite still.
             ui.removeCallbacks(tick);
             ui.postDelayed(tick, CLOCK_FRAME_MILLIS);
-        } else if (twinkling) {
+        } else if (twinkling && !calm) {
             // Only the view redraws; the globe underneath is the same bitmap.
             ui.removeCallbacks(tick);
             ui.postDelayed(tick, twinkle == Twinkle.WIGGLE
@@ -398,7 +457,7 @@ final class GlobeView extends View {
             if (style != newStyle) {
                 // A vector look arrives the way a tube would show it: drawn.
                 finishWriting();
-                writing = Look.isVector(newStyle);
+                writing = !calm && Look.isVector(newStyle);
                 drawFrom = 0;
             }
             style = newStyle;

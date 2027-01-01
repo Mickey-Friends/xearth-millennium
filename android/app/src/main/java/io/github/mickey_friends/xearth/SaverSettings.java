@@ -82,6 +82,11 @@ public final class SaverSettings extends Activity {
         return store(context).getBoolean("nixieClock", true);
     }
 
+    /** Whether the wallpaper looks from the evening side, to keep night in view. */
+    static boolean terminator(Context context) {
+        return store(context).getBoolean("wallpaperTerminator", true);
+    }
+
     static int style(Context context, boolean dark) {
         return dark ? store(context).getInt("darkStyle", Look.AMBER_TEK)
                 : store(context).getInt("litStyle", Look.CLASSIC);
@@ -253,12 +258,20 @@ public final class SaverSettings extends Activity {
         ScrollView scroll = new ScrollView(this);
         scroll.setFitsSystemWindows(true);
         android.widget.Button wallpaper = new android.widget.Button(this);
-        wallpaper.setText("Try as live wallpaper (prototype)");
+        wallpaper.setText("Set as live wallpaper");
         wallpaper.setOnClickListener(v -> startActivity(new android.content.Intent(
                 android.app.WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER)
                 .putExtra(android.app.WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,
                         new android.content.ComponentName(this, XearthWallpaper.class))));
         page.addView(wallpaper, 0);
+        CheckBox evening = new CheckBox(this);
+        evening.setText("Wallpaper shows day and night");
+        evening.setTextSize(17);
+        evening.setMinHeight(dp(48));
+        evening.setChecked(terminator(this));
+        evening.setOnCheckedChangeListener((view, on) ->
+                store(this).edit().putBoolean("wallpaperTerminator", on).apply());
+        page.addView(evening, 1);
         scroll.addView(page);
         setContentView(scroll);
     }
