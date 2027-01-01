@@ -49,3 +49,28 @@ fun parseClock(text: String): Int? {
     val minute = match.groupValues[2].ifEmpty { "0" }.toInt()
     return if (hour < 24 && minute < 60) hour * 60 + minute else null
 }
+
+/** Whether someone's own hours make this a civilized time to ring them. */
+enum class Call(val words: String) {
+    GOOD("good to call"), EARLY("just up"), LATE("winding down"), ASLEEP("asleep")
+}
+
+/** The first hour up and the last before bed are for asking only if it matters. */
+fun call(place: Place, zone: ZoneId, now: Instant): Call {
+    val local = now.atZone(zone)
+    val up = (local.hour * 60 + local.minute - place.wake + DAY) % DAY
+    val day = (place.bed - place.wake + DAY) % DAY
+    return when {
+        up >= day -> Call.ASLEEP
+        up < 60 -> Call.EARLY
+        day - up <= 60 -> Call.LATE
+        else -> Call.GOOD
+    }
+}
+
+/** The place whose day turns next, if that is within the hour; otherwise -1. */
+fun soonest(places: List<Place>, home: ZoneId, now: Instant): Int {
+    val waits = places.map { next(it, it.zoneId(home), now).minutes }
+    val least = waits.minOrNull() ?: return -1
+    return if (least <= 60) waits.indexOf(least) else -1
+}

@@ -17,8 +17,10 @@ class FitActivity : Activity() {
             orientation = if (across) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
             setBackgroundColor(Color.rgb(16, 22, 34))
             setPadding(dp(if (across) 4 else 10), dp(6), dp(if (across) 4 else 10), dp(6))
-            places.forEach { place ->
-                val view = cell(context, place, layout).apply(context, this)
+            val first = soonest(places, java.time.ZoneId.systemDefault(), java.time.Instant.now())
+            places.forEachIndexed { i, place ->
+                val until = layout == R.layout.cell_until
+                val view = cell(context, place, layout, until && i == first).apply(context, this)
                 addView(
                     view,
                     if (across) LinearLayout.LayoutParams(0, -1, 1f) else LinearLayout.LayoutParams(-1, 0, 1f),

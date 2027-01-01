@@ -53,14 +53,18 @@ abstract class ClockWidget(private val across: Boolean, private val until: Boole
             }
         } else {
             Column(box.padding(horizontal = 10.dp)) {
-                places.forEach { AndroidRemoteViews(cell(context, it), GlanceModifier.defaultWeight().fillMaxWidth()) }
+                val first = if (until) soonest(places, ZoneId.systemDefault(), Instant.now()) else -1
+                places.forEachIndexed { i, place ->
+                    AndroidRemoteViews(cell(context, place, i == first), GlanceModifier.defaultWeight().fillMaxWidth())
+                }
             }
         }
     }
 
-    private fun cell(context: Context, place: Place): RemoteViews = cell(
+    private fun cell(context: Context, place: Place, next: Boolean = false): RemoteViews = cell(
         context, place,
         if (across) R.layout.cell_across else if (until) R.layout.cell_until else R.layout.cell_down,
+        next,
     )
 }
 
@@ -68,7 +72,7 @@ abstract class ClockWidget(private val across: Boolean, private val until: Boole
  * One place, drawn with one of the three cell layouts. Each line shrinks to the
  * room it is given, so a small widget gets small type rather than broken words.
  */
-internal fun cell(context: Context, place: Place, layout: Int): RemoteViews {
+internal fun cell(context: Context, place: Place, layout: Int, soonest: Boolean = false): RemoteViews {
     val home = ZoneId.systemDefault()
     val zone = place.zoneId(home)
     val now = Instant.now()
@@ -83,6 +87,26 @@ internal fun cell(context: Context, place: Place, layout: Int): RemoteViews {
     views.setString(R.id.day, "setTimeZone", zone.id)
     if (until) {
         views.setTextViewText(R.id.until, phrase(next(place, zone, now)))
+        // Who can be rung, and whose day turns next, stand out; sleepers recede.
+        val state = call(place, zone, now)
+        if (place.zone.isNotEmpty()) {
+            views.setTextViewText(R.id.name, place.name + " \u00b7 " + state.words)
+            views.setTextColor(
+                R.id.name,
+                when (state) {
+                    Call.GOOD -> 0xFF7BD88F.toInt()
+                    Call.EARLY, Call.LATE -> 0xFFE8B86B.toInt()
+                    Call.ASLEEP -> 0xFF6B7890.toInt()
+                },
+            )
+        }
+        val main = when {
+            soonest -> 0xFFFFC857.toInt()
+            state == Call.ASLEEP -> 0xFF7A879E.toInt()
+            else -> 0xFFFFFFFF.toInt()
+        }
+        views.setTextColor(R.id.until, main)
+        views.setTextColor(R.id.day, if (state == Call.ASLEEP) 0xFF5C6980.toInt() else 0xFF8090A8.toInt())
     } else {
         views.setString(R.id.time, "setTimeZone", zone.id)
     }

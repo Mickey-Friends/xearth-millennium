@@ -32,6 +32,17 @@ class PlacesTest {
         assertEquals("bed in 30m", phrase(next(owl, home, Instant.parse("2027-01-01T06:00:00Z"))))
     }
 
+    @Test fun civilizedHours() {
+        // 10:00 in Detroit, 05:00 in Honolulu, 15:00 in London.
+        assertEquals(Call.GOOD, call(Place(""), home, winter))
+        assertEquals(Call.ASLEEP, call(Place("Pacific/Honolulu"), ZoneId.of("Pacific/Honolulu"), winter))
+        assertEquals(Call.EARLY, call(Place("", wake = 9 * 60 + 30), home, winter))
+        assertEquals(Call.LATE, call(Place("", bed = 10 * 60 + 30), home, winter))
+        assertEquals(Call.GOOD, call(Place("", bed = 90), home, winter))
+        assertEquals(-1, soonest(listOf(Place("")), home, winter))
+        assertEquals(1, soonest(listOf(Place(""), Place("", lunch = 10 * 60 + 20)), home, winter))
+    }
+
     @Test fun typedTimes() {
         assertEquals(420, parseClock("7"))
         assertEquals(450, parseClock("07:30"))
