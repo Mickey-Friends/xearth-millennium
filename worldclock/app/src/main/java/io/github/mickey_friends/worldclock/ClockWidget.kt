@@ -1,5 +1,8 @@
 package io.github.mickey_friends.worldclock
 
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -30,9 +33,10 @@ import java.time.ZoneId
 
 private val card = Color(0xE6101622)
 
-abstract class ClockWidget(private val across: Boolean) : GlanceAppWidget() {
+abstract class ClockWidget(private val across: Boolean, private val until: Boolean = false) : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val flow = Store.places(context)
+        if (until) tickLater(context)
         provideContent {
             val places by flow.collectAsState()
             Clocks(context, places ?: DEFAULT_PLACES)
@@ -57,7 +61,8 @@ abstract class ClockWidget(private val across: Boolean) : GlanceAppWidget() {
     private fun cell(context: Context, place: Place): RemoteViews {
         val home = ZoneId.systemDefault()
         val zone = place.zoneId(home)
-        val views = RemoteViews(context.packageName, if (across) R.layout.cell_across else R.layout.cell_down)
+        val views = RemoteViews(context.packageName, if (across) R.layout.cell_across else if (until) R.layout.cell_until else R.layout.cell_down)
+        if (until) views.setTextViewText(R.id.until, phrase(next(place, zone, Instant.now())))
         views.setTextViewText(R.id.name, place.name)
         views.setTextViewText(R.id.offset, offset(zone, home, Instant.now()))
         for (clock in intArrayOf(R.id.time, R.id.ampm, R.id.day)) views.setString(clock, "setTimeZone", zone.id)
@@ -67,6 +72,31 @@ abstract class ClockWidget(private val across: Boolean) : GlanceAppWidget() {
 
 class HorizontalClock : ClockWidget(true)
 class VerticalClock : ClockWidget(false)
+
+class UntilClock : ClockWidget(false, true)
+
+/**
+ * "In 2h" goes stale, so ask to be redrawn at the next quarter hour. The alarm
+ * does not wake a sleeping phone, and needs no permission.
+ */
+private fun tickLater(context: Context) {
+    val ids = AppWidgetManager.getInstance(context)
+        .getAppWidgetIds(ComponentName(context, UntilReceiver::class.java))
+    if (ids.isEmpty()) return
+    val update = Intent(context, UntilReceiver::class.java)
+        .setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE)
+        .putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
+    val pending = PendingIntent.getBroadcast(
+        context, 0, update, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
+    val quarter = 15 * 60 * 1000L
+    val at = (System.currentTimeMillis() / quarter + 1) * quarter
+    context.getSystemService(AlarmManager::class.java).setWindow(AlarmManager.RTC, at, 60_000L, pending)
+}
+
+class UntilReceiver : GlanceAppWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = UntilClock()
+}
 
 class HorizontalReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = HorizontalClock()

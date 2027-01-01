@@ -23,7 +23,7 @@ private const val HOME = "Home (this phone's time zone)"
 
 /** Cities and nicknames, one row each. */
 class ConfigActivity : Activity() {
-    private class Row(val view: LinearLayout, val city: AutoCompleteTextView, val nickname: EditText)
+    private class Row(val view: LinearLayout, val city: AutoCompleteTextView, val nickname: EditText, val hours: List<EditText>)
 
     private val rows = mutableListOf<Row>()
     private lateinit var list: LinearLayout
@@ -41,13 +41,14 @@ class ConfigActivity : Activity() {
         super.onCreate(state)
         val pad = (16 * resources.displayMetrics.density).toInt()
         val page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(pad, pad, pad, pad) }
-        page.addView(TextView(this).apply { text = "World clock: pick each city and, if you like, a nickname."; textSize = 16f })
+        page.addView(TextView(this).apply { text = "World clock: pick each city and, if you like, a nickname. Under each: usual wake, lunch and bed times (24-hour), used by the time-until widget."; textSize = 16f })
         list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         page.addView(list)
         page.addView(button("Add a city") { addRow(Place("Europe/Paris")) })
         page.addView(button("Save") { if (save()) finish() })
         page.addView(button("Put horizontal widget on home screen") { pin(HorizontalReceiver::class.java) })
         page.addView(button("Put vertical widget on home screen") { pin(VerticalReceiver::class.java) })
+        page.addView(button("Put time-until widget on home screen") { pin(UntilReceiver::class.java) })
         setContentView(ScrollView(this).apply { fitsSystemWindows = true; addView(page) })
         Store.places(this).value!!.forEach(::addRow)
         if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) setResult(RESULT_CANCELED, result())
@@ -70,12 +71,23 @@ class ConfigActivity : Activity() {
         }
         val nickname = EditText(this).apply { setSingleLine(); hint = "nickname"; setText(place.nickname) }
         val line = LinearLayout(this)
-        val row = Row(line, city, nickname)
+        val hours = listOf(place.wake, place.lunch, place.bed).map { minute ->
+            EditText(this).apply { setSingleLine(); setText(clockText(minute)); textSize = 14f; setSelectAllOnFocus(true) }
+        }
+        val block = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val times = LinearLayout(this)
+        listOf("wake", "lunch", "bed").zip(hours).forEach { (label, field) ->
+            times.addView(TextView(this).apply { text = label; textSize = 12f })
+            times.addView(field, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        }
+        block.addView(line)
+        block.addView(times)
+        val row = Row(block, city, nickname, hours)
         line.addView(city, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 3f))
         line.addView(nickname, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 2f))
-        line.addView(button("x") { rows.remove(row); list.removeView(line) }.apply { minWidth = 0; minimumWidth = 0 })
+        line.addView(button("x") { rows.remove(row); list.removeView(block) }.apply { minWidth = 0; minimumWidth = 0 })
         rows.add(row)
-        list.addView(line)
+        list.addView(block)
     }
 
     private fun result() = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
@@ -88,7 +100,13 @@ class ConfigActivity : Activity() {
                 row.city.error = "Pick a city from the list"
                 return false
             }
-            Place(zone, row.nickname.text.toString().trim())
+            val minutes = row.hours.map { field ->
+                parseClock(field.text.toString()) ?: run {
+                    field.error = "A time such as 7:00 or 23:00"
+                    return false
+                }
+            }
+            Place(zone, row.nickname.text.toString().trim(), minutes[0], minutes[1], minutes[2])
         }
         if (places.isEmpty()) {
             Toast.makeText(this, "Add at least one place", Toast.LENGTH_SHORT).show()
@@ -99,6 +117,7 @@ class ConfigActivity : Activity() {
         MainScope().launch {
             HorizontalClock().updateAll(app)
             VerticalClock().updateAll(app)
+            UntilClock().updateAll(app)
         }
         if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) setResult(RESULT_OK, result())
         return true

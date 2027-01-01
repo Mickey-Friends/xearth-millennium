@@ -5,7 +5,14 @@ import java.time.ZoneId
 import kotlin.math.abs
 
 /** A place on the widget. An empty zone is Home: whatever zone the phone is in. */
-data class Place(val zone: String, val nickname: String = "") {
+data class Place(
+    val zone: String,
+    val nickname: String = "",
+    /** Usual hours, in minutes after local midnight. Placeholders until edited. */
+    val wake: Int = 7 * 60,
+    val lunch: Int = 12 * 60 + 30,
+    val bed: Int = 23 * 60,
+) {
     val name: String
         get() = nickname.ifBlank { if (zone.isEmpty()) "Home" else city(zone) }
 
@@ -21,14 +28,21 @@ val DEFAULT_PLACES = listOf(
 fun city(zone: String): String = zone.substringAfterLast('/').replace('_', ' ')
 
 fun encode(places: List<Place>): String =
-    places.joinToString("\n") { it.zone + "\t" + it.nickname.replace('\t', ' ').replace('\n', ' ') }
+    places.joinToString("\n") {
+        listOf(it.zone, it.nickname.replace('\t', ' ').replace('\n', ' '), it.wake, it.lunch, it.bed).joinToString("\t")
+    }
 
 fun decode(text: String?): List<Place> {
     if (text == null) return DEFAULT_PLACES
     val known = ZoneId.getAvailableZoneIds()
     val places = text.split('\n').mapNotNull { line ->
-        val zone = line.substringBefore('\t')
-        if ('\t' in line && (zone.isEmpty() || zone in known)) Place(zone, line.substringAfter('\t')) else null
+        val part = line.split('\t')
+        val zone = part[0]
+        if (part.size >= 2 && (zone.isEmpty() || zone in known)) {
+            val usual = Place(zone, part[1])
+            fun at(i: Int, other: Int) = part.getOrNull(i)?.toIntOrNull()?.takeIf { it in 0 until 24 * 60 } ?: other
+            usual.copy(wake = at(2, usual.wake), lunch = at(3, usual.lunch), bed = at(4, usual.bed))
+        } else null
     }.take(MOST_PLACES)
     return places.ifEmpty { DEFAULT_PLACES }
 }

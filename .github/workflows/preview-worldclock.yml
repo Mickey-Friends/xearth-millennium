@@ -74,7 +74,7 @@ jobs:
           "$adb" shell input keyevent KEYCODE_WAKEUP
           "$adb" shell wm dismiss-keyguard
           "$adb" logcat -c
-          for way in horizontal vertical; do
+          for way in horizontal vertical time-until; do
             "$adb" shell am start -W --activity-clear-task -n "$app/.ConfigActivity" > /dev/null
             sleep 6
             shot config
@@ -85,6 +85,9 @@ jobs:
           done
           sleep 8
           shot home
+          "$adb" shell input swipe 900 1200 150 1200 200
+          sleep 4
+          shot home2
           printf '\tHome\nPacific/Honolulu\t\nEurope/London\tUncle Bob\nAfrica/Addis_Ababa\t\n' > "$RUNNER_TEMP/seed"
           python3 -c 'import sys, html; print("<map><string name=\"places\">" + html.escape(open(sys.argv[1]).read().rstrip("\n")).replace("\t", "&#9;").replace("\n", "&#10;") + "</string></map>")' "$RUNNER_TEMP/seed" > "$RUNNER_TEMP/places.xml"
           "$adb" shell am force-stop "$app"
@@ -111,8 +114,8 @@ jobs:
           python3 - "$RUNNER_TEMP" <<'PYSHEET'
           import base64, io, os, sys
           from PIL import Image
-          sheet = Image.new("RGB", (1620, 1200))
-          for i, name in enumerate(("config", "home", "nickname")):
+          sheet = Image.new("RGB", (2160, 1200))
+          for i, name in enumerate(("config", "home", "home2", "nickname")):
               path = f"{sys.argv[1]}/{name}.png"
               if os.path.exists(path):
                   small = Image.open(path).convert("RGB")

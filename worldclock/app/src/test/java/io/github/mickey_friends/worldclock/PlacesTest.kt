@@ -22,6 +22,23 @@ class PlacesTest {
         assertEquals(DEFAULT_PLACES, decode("Nowhere/City\t"))
     }
 
+    @Test fun timeUntil() {
+        // 15:00Z is 10:00 in Detroit, 15:00 in London, 05:00 in Honolulu.
+        assertEquals("lunch in 2h 30m", phrase(next(Place(""), home, winter)))
+        assertEquals("wakes in 2h", phrase(next(Place("Pacific/Honolulu"), ZoneId.of("Pacific/Honolulu"), winter)))
+        assertEquals("winds down in 7h", phrase(next(Place("Europe/London"), ZoneId.of("Europe/London"), winter)))
+        // A bedtime after midnight.
+        val owl = Place("", bed = 90)
+        assertEquals("bed in 30m", phrase(next(owl, home, Instant.parse("2027-01-01T06:00:00Z"))))
+    }
+
+    @Test fun typedTimes() {
+        assertEquals(420, parseClock("7"))
+        assertEquals(450, parseClock("07:30"))
+        assertEquals(1380, parseClock("2300"))
+        assertEquals(null, parseClock("25:00"))
+    }
+
     @Test fun offsetsFromHome() {
         assertEquals("+5h", offset(ZoneId.of("Europe/London"), home, winter))
         assertEquals("-5h", offset(ZoneId.of("Pacific/Honolulu"), home, winter))
