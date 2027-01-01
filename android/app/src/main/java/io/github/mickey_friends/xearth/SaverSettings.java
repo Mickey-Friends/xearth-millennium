@@ -25,6 +25,10 @@ public final class SaverSettings extends Activity {
     static final String NIGHT_AUTO = "auto";
     static final String NIGHT_ALWAYS = "always";
     static final String NIGHT_NEVER = "never";
+    /* Keep in step with xearth_jni.c. */
+    static final int SKY_NONE = 0;
+    static final int SKY_OLD_SCHOOL = 1;
+    static final int SKY_REAL = 2;
 
     private final ExecutorService pictures = Executors.newSingleThreadExecutor();
     private float density;
@@ -40,6 +44,14 @@ public final class SaverSettings extends Activity {
     /** Which of the two choices to show: the room's, or one held. */
     static String nightMode(Context context) {
         return store(context).getString("night", NIGHT_AUTO);
+    }
+
+    static int stars(Context context) {
+        return store(context).getInt("stars", SKY_OLD_SCHOOL);
+    }
+
+    static boolean satellites(Context context) {
+        return store(context).getBoolean("satellites", false);
     }
 
     static boolean clock(Context context) {
@@ -113,10 +125,50 @@ public final class SaverSettings extends Activity {
         note.setPadding(0, pad, 0, 0);
         page.addView(note);
 
+        heading(page, "Stars");
+        RadioGroup sky = new RadioGroup(this);
+        int[] skies = {SKY_NONE, SKY_OLD_SCHOOL, SKY_REAL};
+        String[] skyNames = {"None", "Old school, xearth's random dots",
+                "Accurate, the real sky"};
+        for (int i = 0; i < skies.length; i++) {
+            int value = skies[i];
+            RadioButton button = choice(sky, 201 + i, skyNames[i]);
+            button.setOnClickListener(
+                    view -> store(this).edit().putInt("stars", value).apply());
+            if (value == stars(this)) {
+                sky.check(201 + i);
+            }
+        }
+        page.addView(sky);
+
+        heading(page, "Satellites");
+        CheckBox satellites = new CheckBox(this);
+        satellites.setText("Show the brightest satellites");
+        satellites.setTextSize(17);
+        satellites.setMinHeight(dp(48));
+        satellites.setChecked(satellites(this));
+        page.addView(satellites);
+        TextView orbits = new TextView(this);
+        page.addView(orbits);
+        satellites.setOnCheckedChangeListener((view, on) -> {
+            store(this).edit().putBoolean("satellites", on).apply();
+            describeOrbits(orbits, on);
+        });
+        describeOrbits(orbits, satellites(this));
+
         ScrollView scroll = new ScrollView(this);
         scroll.setFitsSystemWindows(true);
         scroll.addView(page);
         setContentView(scroll);
+    }
+
+    private void describeOrbits(TextView into, boolean on) {
+        into.setText("Uses the internet: orbits come from CelesTrak, at most "
+                + "every 6 hours, and only while this is on.");
+        if (on) {
+            Satellites.refresh(this, () -> into.setText(
+                    "Orbits from CelesTrak. " + Satellites.status(this)));
+        }
     }
 
     @Override
@@ -163,7 +215,8 @@ public final class SaverSettings extends Activity {
             pictures.execute(() -> {
                 Bitmap bitmap = Bitmap.createBitmap(360, 360, Bitmap.Config.ARGB_8888);
                 if (Renderer.render(bitmap, false, 25, -85, 1, 1990,
-                        new double[0], new double[0], new String[0], style, dim, -1)) {
+                        new double[0], new double[0], new String[0], style, dim, -1,
+                        SKY_OLD_SCHOOL, false)) {
                     runOnUiThread(() -> picture.setImageBitmap(bitmap));
                 }
             });

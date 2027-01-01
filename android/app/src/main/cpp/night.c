@@ -106,7 +106,7 @@ int xearth_night_frame(const XEarthOptions *o, XEarthFrame *frame)
   /* A handful of stars that hold still, placed by their own generator so
    * that the renderer's random sequence is left alone. */
   unsigned state = o->star_seed ? o->star_seed : 1;
-  for (int placed = 0, tried = 0; placed < STARS && tried < 1000; tried++)
+  for (int placed = 0, tried = 0; o->stars && placed < STARS && tried < 1000; tried++)
   {
     state = state * 1103515245u + 12345u;
     int x = (int) ((state >> 8) % (unsigned) w);

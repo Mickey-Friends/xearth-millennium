@@ -7,6 +7,7 @@ def notices = layout.buildDirectory.dir("notices")
 def copyNotices = tasks.register("copyNotices", Copy) {
     from("../../LICENSE")
     from("../../third_party/ADOBE-FONT-LICENSE.txt")
+    from("../../third_party/HYG-LICENSE.txt")
     into(notices)
 }
 
@@ -19,8 +20,8 @@ android {
         applicationId "io.github.mickey_friends.xearth"
         minSdk 26
         targetSdk 36
-        versionCode 13
-        versionName "1.1"
+        versionCode 14
+        versionName "1.2"
         externalNativeBuild {
             // Optimized even in debug builds; the renderer is slow at -O0.
             cmake {

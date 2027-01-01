@@ -31,6 +31,8 @@ final class GlobeView extends View {
     /** How long the beam takes to draw a Tektronix globe, and to go round again. */
     private static final long DRAW_MILLIS = 9000;
     private static final long RETRACE_MILLIS = 12000;
+    /** A low satellite crosses a degree in about 15 seconds. */
+    private static final long SATELLITE_MILLIS = 5000;
 
     private static final ExecutorService RENDER_THREAD =
             Executors.newSingleThreadExecutor();
@@ -187,6 +189,11 @@ final class GlobeView extends View {
         final double viewLongitude = lon;
         final double magnification = zoom;
         final MyPlaces places = MyPlaces.load(getContext());
+        final int sky = SaverSettings.stars(getContext());
+        final boolean satellites = SaverSettings.satellites(getContext());
+        if (satellites) {
+            Satellites.refresh(getContext(), null);
+        }
         buffer = (buffer + 1) % buffers.length;
         Bitmap reused = buffers[buffer];
         if (reused == null || reused.getWidth() != width || reused.getHeight() != height) {
@@ -199,7 +206,7 @@ final class GlobeView extends View {
             boolean ok = Renderer.render(frame, followTheSun, viewLatitude, viewLongitude,
                     magnification, starSeed,
                     places.latitudes, places.longitudes, places.labels, drawStyle, drawDim,
-                    drawn);
+                    drawn, sky, satellites);
             long took = SystemClock.elapsedRealtime() - began;
             ui.post(() -> {
                 rendering = false;
@@ -210,14 +217,16 @@ final class GlobeView extends View {
                 }
                 if (stale) {
                     requestFrame();
-                } else if ((lapSeconds > 0 || Look.isVector(drawStyle))
+                } else if ((lapSeconds > 0 || Look.isVector(drawStyle) || satellites)
                         && isAttachedToWindow() && getWindowVisibility() == VISIBLE) {
                     // A vector picture never rests: the beam keeps going round.
                     if (lapSeconds > 0 && !writing) {
                         logPace(took);
                     }
-                    long interval = writing || lapSeconds == 0 ? 33
-                            : Orbit.frameMillis(lapSeconds, Look.isVector(drawStyle));
+                    long interval = writing ? 33
+                            : lapSeconds > 0
+                            ? Orbit.frameMillis(lapSeconds, Look.isVector(drawStyle))
+                            : Look.isVector(drawStyle) ? 33 : SATELLITE_MILLIS;
                     ui.removeCallbacks(nextFrame);
                     ui.postDelayed(nextFrame, Math.max(10, interval - took));
                 }

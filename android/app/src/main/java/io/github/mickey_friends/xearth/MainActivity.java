@@ -108,9 +108,13 @@ public final class MainActivity extends Activity {
         });
         menu.getMenu().add("About and licenses").setOnMenuItemClickListener(item -> {
             new AlertDialog.Builder(this)
-                    .setTitle("xearth 1.1")
+                    .setTitle("xearth 1.2")
                     .setMessage(asset("LICENSE") + "\n\n" + asset("ADOBE-FONT-LICENSE.txt")
-                            + "\n\nPlace names: GeoNames (geonames.org), CC BY 4.0.")
+                            + "\n\n" + asset("HYG-LICENSE.txt")
+                            + "\n\nSatellite orbits: CelesTrak (celestrak.org)."
+                            + "\n\nPlace names: GeoNames (geonames.org), CC BY 4.0."
+                            + "\n\nRestored and ported by Instinct (instinct.com), "
+                            + "with a happy human.")
                     .setPositiveButton(android.R.string.ok, null)
                     .show();
             return true;

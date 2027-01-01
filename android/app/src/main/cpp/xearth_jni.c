@@ -1,5 +1,6 @@
 /* JNI host for the shared frame API: renders into an Android bitmap. */
 #include "night.h"
+#include "sky.h"
 #include "tek.h"
 #include "xearth_render.h"
 #include <android/bitmap.h>
@@ -15,6 +16,10 @@ void sun_position(time_t, double *, double *);
 #define STYLE_CLASSIC 0
 #define STYLE_AMBER_NIGHT 1
 #define STYLE_AMBER_TEK 3
+#define SKY_NONE 0         /* keep in step with SaverSettings.java */
+#define SKY_OLD_SCHOOL 1
+#define SKY_REAL 2
+#define MAX_SATELLITES 400
 #define TEK_DIM 0.36
 #define ORANGE_DIM 0.62   /* orange carries less light than green or amber */
 
@@ -27,6 +32,9 @@ static void scale_light(XEarthFrame *frame, double by)
     frame->pixels[i] = table[frame->pixels[i]];
 }
 
+static XEarthElements satellite[MAX_SATELLITES];
+static int satellite_count;
+
 /* The renderer keeps one global scene, and the viewer and the screen saver
  * can be alive in the same process. */
 static pthread_mutex_t renderer = PTHREAD_MUTEX_INITIALIZER;
@@ -36,7 +44,8 @@ Java_io_github_mickey_1friends_xearth_Renderer_render(
     JNIEnv *env, jclass cls, jobject bitmap, jboolean follow_sun,
     jdouble latitude, jdouble longitude, jdouble magnification, jint star_seed,
     jdoubleArray place_latitudes, jdoubleArray place_longitudes,
-    jobjectArray place_labels, jint style, jboolean dim, jdouble drawn)
+    jobjectArray place_labels, jint style, jboolean dim, jdouble drawn,
+    jint sky, jboolean satellites)
 {
   AndroidBitmapInfo info;
   XEarthFrame frame = {0};
@@ -56,6 +65,7 @@ Java_io_github_mickey_1friends_xearth_Renderer_render(
   options.longitude = longitude;
   options.magnification = magnification;
   options.star_seed = (unsigned) star_seed;
+  options.stars = sky == SKY_OLD_SCHOOL;
 
   XEarthMarker markers[MAX_PLACES];
   jstring labels[MAX_PLACES];
@@ -78,34 +88,67 @@ Java_io_github_mickey_1friends_xearth_Renderer_render(
   options.extra_marker_count = count;
 
   pthread_mutex_lock(&renderer);
+  /* one instant for the globe and for whatever is painted around it */
+  options.time = time(NULL);
+  sun_position(options.time, &options.sun_latitude, &options.sun_longitude);
+  options.fixed_sun = 1;
+  if (follow_sun)
+  {
+    options.fixed_view = 1;
+    options.latitude = options.sun_latitude;
+    options.longitude = options.sun_longitude;
+  }
+  XEarthView view = { options.latitude, options.longitude,
+                      options.magnification, options.time };
+  /* the one-color looks paint the sky in their own light */
+  static const unsigned char ORANGE[3] = { 255, 170, 100 };
+  static const unsigned char GREEN[3] = { 150, 255, 210 };
+  const unsigned char *tint = style == STYLE_CLASSIC ? NULL :
+      style == STYLE_AMBER_NIGHT || style == STYLE_AMBER_TEK ? ORANGE : GREEN;
+  /* in a dark room their sky is held down too; classic dims all at once */
+  unsigned char held[3];
+  if (tint && dim)
+  {
+    for (int i = 0; i < 3; i++)
+      held[i] = (unsigned char) (tint[i] * 0.6);
+    tint = held;
+  }
+  int vector = style != STYLE_CLASSIC && style != STYLE_AMBER_NIGHT;
+  /* vector frames are drawn at every pixel of the screen */
+  int dot = 1;
+  if (vector)
+  {
+    int side = options.width < options.height ? options.width : options.height;
+    dot = side / 500 + 1;
+  }
+  double by = 1.0;
+
   if (style == STYLE_CLASSIC)
   {
     ok = xearth_render_frame(&options, &frame);
-    if (ok && dim)
-      scale_light(&frame, 0.30);
+    if (dim)
+      by = 0.30;
+  }
+  else if (style == STYLE_AMBER_NIGHT)
+  {
+    ok = xearth_night_frame(&options, &frame);
+    by = dim ? 1.3 : 1.7;
   }
   else
+    ok = xearth_tek_frame(&options, &frame, style == STYLE_AMBER_TEK,
+                          dim ? (style == STYLE_AMBER_TEK ? ORANGE_DIM : TEK_DIM) : 1.0,
+                          drawn);
+  if (ok)
   {
-    /* the other looks need the view and the sun spelled out */
-    options.time = time(NULL);
-    sun_position(options.time, &options.sun_latitude, &options.sun_longitude);
-    options.fixed_sun = 1;
-    if (follow_sun)
-    {
-      options.fixed_view = 1;
-      options.latitude = options.sun_latitude;
-      options.longitude = options.sun_longitude;
-    }
     if (style == STYLE_AMBER_NIGHT)
-    {
-      ok = xearth_night_frame(&options, &frame);
-      if (ok)
-        scale_light(&frame, dim ? 1.3 : 1.7);
-    }
-    else
-      ok = xearth_tek_frame(&options, &frame, style == STYLE_AMBER_TEK,
-                            dim ? (style == STYLE_AMBER_TEK ? ORANGE_DIM : TEK_DIM) : 1.0,
-                            drawn);
+      scale_light(&frame, by);
+    if (sky == SKY_REAL)
+      xearth_sky_stars(&frame, &view, tint, dot);
+    if (satellites)
+      xearth_sky_satellites(&frame, &view, satellite, satellite_count,
+                            tint, dot);
+    if (style == STYLE_CLASSIC && dim)
+      scale_light(&frame, by);
   }
   pthread_mutex_unlock(&renderer);
   for (int i = 0; i < count; i++)
@@ -149,4 +192,27 @@ Java_io_github_mickey_1friends_xearth_Renderer_sunPosition(JNIEnv *env, jclass c
   if (result)
     (*env)->SetDoubleArrayRegion(env, result, 0, 2, position);
   return result;
+}
+
+/* Eight numbers a satellite, in the order of XEarthElements. */
+JNIEXPORT void JNICALL
+Java_io_github_mickey_1friends_xearth_Renderer_setSatellites(
+    JNIEnv *env, jclass cls, jdoubleArray values, jintArray numbers)
+{
+  (void) cls;
+  int count = (*env)->GetArrayLength(env, numbers);
+  if (count > MAX_SATELLITES)
+    count = MAX_SATELLITES;
+  pthread_mutex_lock(&renderer);
+  for (int i = 0; i < count; i++)
+  {
+    double v[8];
+    jint number;
+    (*env)->GetDoubleArrayRegion(env, values, 8 * i, 8, v);
+    (*env)->GetIntArrayRegion(env, numbers, i, 1, &number);
+    satellite[i] = (XEarthElements) { v[0], v[1], v[2], v[3], v[4], v[5],
+                                      v[6], v[7], number };
+  }
+  satellite_count = count;
+  pthread_mutex_unlock(&renderer);
 }

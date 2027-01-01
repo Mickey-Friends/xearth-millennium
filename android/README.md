@@ -7,11 +7,12 @@ rest of this tree. [How the colors and styles were chosen](../docs/looks.md).
 
 ## Install
 
-Download `xearth-1.1-android.apk` from
-[the latest Android release](https://github.com/Mickey-Friends/xearth-millennium/releases/tag/android-v1.1),
+Download `xearth-1.2-android.apk` from
+[the latest Android release](https://github.com/Mickey-Friends/xearth-millennium/releases/tag/android-v1.2),
 open it on the phone and allow installing from that source when asked. Android
 8.0 or newer. It is not from the Play Store, so Play Protect may warn. The app
-asks for no permissions, network access included.
+asks for one permission, network access,
+and uses it only if you turn satellites on.
 
 If you had a test build, uninstall it first: the release is signed with a
 different key, and your choices and added places start fresh.
@@ -37,6 +38,15 @@ different key, and your choices and added places start fresh.
   one of these looks appears, the beam draws the globe stroke by stroke (a touch
   in the viewer skips it), then keeps going over it. A look of an era, not an emulation of a particular
   tube.
+- **Stars.** None, old school (xearth's random dots, the default) or accurate:
+  the 5,070 stars to magnitude 6 where they really are, behind the globe, from
+  the [HYG database](https://codeberg.org/astronexus/hyg) by David Nash
+  (CC BY-SA 4.0). The sky takes in about 80 degrees across and turns as you do.
+- **Satellites.** Off by default. Turn them on to see about 150 of the brightest,
+  with the space stations ISS and CSS named. Orbits come from
+  [CelesTrak](https://celestrak.org/), fetched at most every 6 hours and only
+  while this is on; positions are worked out on the phone (SGP4). Orbits more
+  than two weeks old are not drawn.
 - **Viewer.** Open xearth. Drag to turn the globe, pinch to zoom, double tap to
   go back to following the sun.
 - **Buttons, bottom right.** Re-center returns to the sun view. The plus adds a

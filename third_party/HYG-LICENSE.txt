@@ -1,0 +1,6 @@
+Star positions, brightnesses and colors (sky/stars.c) come from the HYG
+database v4.4 by David Nash, https://codeberg.org/astronexus/hyg, reduced to
+stars of magnitude 6 and brighter and to four rounded columns. The database
+and this reduced table are licensed under Creative Commons
+Attribution-ShareAlike 4.0 International:
+https://creativecommons.org/licenses/by-sa/4.0/

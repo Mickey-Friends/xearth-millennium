@@ -49,6 +49,13 @@ endif()
 
 include(CTest)
 if(BUILD_TESTING)
+  add_executable(test_sky tests/test_sky.c sky/sky.c sky/sgp4.c sky/stars.c)
+  xearth_c_settings(test_sky)
+  target_include_directories(test_sky PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}
+    ${CMAKE_CURRENT_SOURCE_DIR}/sky)
+  target_link_libraries(test_sky PRIVATE m)
+  add_test(NAME sky COMMAND test_sky)
+
   add_executable(test_core tests/test_core.c)
   xearth_c_settings(test_core)
   target_link_libraries(test_core PRIVATE xearth_core)
