@@ -24,7 +24,8 @@ class FitActivity : Activity() {
         fun card(width: Int, height: Int, layout: Int, across: Boolean, bright: Boolean = true) = LinearLayout(this).apply {
             orientation = if (across) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
             setBackgroundColor(Color.rgb(16, 22, 34))
-            setPadding(dp(if (across) 4 else 10), dp(6), dp(if (across) 4 else 10), dp(6))
+            val pad = if (layout == R.layout.cell_until) 6 else 2
+            setPadding(dp(if (across) 4 else 10), dp(pad), dp(if (across) 4 else 10), dp(pad))
             val first = soonest(places, home, now)
             places.forEachIndexed { i, place ->
                 val until = layout == R.layout.cell_until
@@ -34,7 +35,11 @@ class FitActivity : Activity() {
                 view.findViewById<TextClock>(R.id.time).apply { format12Hour = shown; format24Hour = shown }
                 addView(
                     view,
-                    if (across) LinearLayout.LayoutParams(0, -1, 1f) else LinearLayout.LayoutParams(-1, 0, 1f),
+                    when {
+                        across -> LinearLayout.LayoutParams(0, -1, 1f)
+                        until -> LinearLayout.LayoutParams(-1, 0, 1f)
+                        else -> LinearLayout.LayoutParams(-1, dp(((height - 2 * pad) / places.size).coerceAtMost(44)))
+                    },
                 )
             }
             layoutParams = LinearLayout.LayoutParams(dp(width), dp(height)).apply { setMargins(dp(6), dp(6), 0, 0) }
@@ -45,12 +50,12 @@ class FitActivity : Activity() {
             setBackgroundColor(Color.DKGRAY)
         }
         page.addView(card(235, 82, R.layout.cell_across, true))
-        page.addView(card(200, 60, R.layout.cell_across, true))
+        page.addView(card(160, 42, R.layout.cell_across, true))
         // The same strip and column with the switch off.
         page.addView(card(235, 82, R.layout.cell_across, true, false))
         page.addView(LinearLayout(this).apply {
-            addView(card(108, 275, R.layout.cell_down, false, false))
-            addView(card(108, 275, R.layout.cell_down, false))
+            addView(card(108, 222, R.layout.cell_down, false, false))
+            addView(card(108, 222, R.layout.cell_down, false))
             addView(card(170, 275, R.layout.cell_until, false))
         })
         setContentView(page)
