@@ -4,6 +4,7 @@ import android.app.Activity
 import android.graphics.Color
 import android.os.Bundle
 import android.widget.LinearLayout
+import android.view.View
 import android.widget.TextClock
 import java.time.Instant
 import java.time.ZoneId
@@ -48,6 +49,9 @@ class FitActivity : Activity() {
                         else -> LinearLayout.LayoutParams(-1, dp(((height - 2 * pad) / places.size).coerceAtMost(44)))
                     },
                 )
+                if (!across && !until && i < places.lastIndex) {
+                    addView(View(context), LinearLayout.LayoutParams(-1, 0, 1f))
+                }
             }
             layoutParams = LinearLayout.LayoutParams(dp(width), dp(height)).apply { setMargins(dp(6), dp(6), 0, 0) }
         }
@@ -61,9 +65,9 @@ class FitActivity : Activity() {
         // The same strip and column with the switch off.
         page.addView(card(235, 46, R.layout.cell_across, true, false))
         page.addView(LinearLayout(this).apply {
-            addView(card(108, 222, R.layout.cell_down, false, false))
-            addView(card(108, 222, R.layout.cell_down, false))
-            addView(card(170, 222, R.layout.cell_until, false))
+            addView(card(108, 178, R.layout.cell_down, false, false))
+            addView(card(108, 320, R.layout.cell_down, false))
+            addView(card(170, 178, R.layout.cell_until, false))
         })
         setContentView(page)
     }
