@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:gravity="center">
+    <TextView android:id="@+id/name" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:maxLines="1" android:ellipsize="end" android:textSize="12sp" android:textColor="#B8C4D6" />
+    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal">
+        <TextClock android:id="@+id/time" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:format12Hour="h:mm" android:format24Hour="HH:mm" android:textSize="22sp" android:textColor="#FFFFFF" />
+        <TextClock android:layout_width="wrap_content" android:layout_height="wrap_content" android:id="@+id/ampm"
+            android:format12Hour="a" android:format24Hour="" android:textSize="9sp" android:textColor="#B8C4D6" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal">
+        <TextClock android:id="@+id/day" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:format12Hour="EEE" android:format24Hour="EEE" android:textSize="11sp" android:textColor="#8090A8" />
+        <TextView android:id="@+id/offset" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:paddingStart="4dp" android:textSize="11sp" android:textColor="#8090A8" />
+    </LinearLayout>
+</LinearLayout>
