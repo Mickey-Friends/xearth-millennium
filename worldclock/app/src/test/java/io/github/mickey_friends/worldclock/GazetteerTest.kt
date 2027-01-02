@@ -13,6 +13,7 @@ class GazetteerTest {
     @Test fun sanOffersSanFrancisco() {
         val top = places.search("san", "US").take(6).map { it.town }
         assertTrue(top.toString(), "San Francisco" in top)
+        assertTrue(top.toString(), "San" !in top)
         val first = places.search("san francisco, ca", "US").first()
         assertEquals("San Francisco, California, United States", first.title)
         assertEquals("America/Los_Angeles", first.zone)

@@ -55,7 +55,8 @@ class Gazetteer(cityLines: Sequence<String>, zipLines: Sequence<String>) {
             (city.name.startsWith(wanted) || city.ascii.startsWith(wanted)) &&
                 narrow.all { part -> city.within.any { it.startsWith(part) } }
         }.sortedWith(
-            compareBy<City> { if (it.name == wanted || it.ascii == wanted) 0 else 1 }
+            // A short exact name, such as San in Mali, should not jump ahead of everything.
+            compareBy<City> { if (wanted.length >= 4 && (it.name == wanted || it.ascii == wanted)) 0 else 1 }
                 .thenByDescending { it.people * if (it.f[5] == country) 3 else 1 },
         ).asSequence().mapNotNull { city ->
             val f = city.f
@@ -87,9 +88,12 @@ class Gazetteer(cityLines: Sequence<String>, zipLines: Sequence<String>) {
     /** What to save for text typed without picking from the list; null when unsure. */
     fun exact(typed: String, country: String = ""): Choice? {
         val text = fold(typed)
-        val first = search(typed, country, 1).firstOrNull() ?: return null
-        val whole = text.length >= 5 && text.take(5).all { it.isDigit() } && first.title.startsWith(text.take(5))
-        return first.takeIf { whole || fold(it.town) == text.substringBefore(',').trim() }
+        val found = search(typed, country)
+        if (text.length >= 5 && text.take(5).all { it.isDigit() }) {
+            return found.firstOrNull { it.title.startsWith(text.take(5)) }
+        }
+        val name = text.substringBefore(',').trim()
+        return found.firstOrNull { fold(it.town) == name }
     }
 
     companion object {

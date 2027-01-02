@@ -190,9 +190,10 @@ jobs:
           for _ in 1 2 3; do "$adb" shell input keyevent KEYCODE_DEL; done
           "$adb" shell input text 94501; sleep 5
           shot city-zip
-          "$adb" shell input keyevent KEYCODE_BACK; sleep 1
-          "$adb" shell input keyevent KEYCODE_BACK; sleep 1
-          for _ in 1 2 3; do tap "Save" && break; "$adb" shell input swipe 540 1700 540 700 300; sleep 2; done
+          "$adb" shell input keyevent KEYCODE_BACK; sleep 2
+          for _ in 1 2 3 4 5 6; do "$adb" shell input swipe 540 1200 540 500 300; sleep 1; done
+          shot city-before-save
+          tap "Save" || true
           sleep 4
           "$adb" shell am start -W --activity-clear-task -n "$app/.MapConfigActivity" > /dev/null
           sleep 6

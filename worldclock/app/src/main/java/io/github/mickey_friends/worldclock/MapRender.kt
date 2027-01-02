@@ -322,7 +322,7 @@ private fun drawRow(canvas: Canvas, type: Type, spot: Spot, x: Float, y: Float, 
     // A long name is set a little smaller before any of it is cut.
     val np = p * min(1f, 152 * u / type.width(spot.name, p)).coerceAtLeast(0.72f)
     var name = spot.name
-    while (name.isNotEmpty() && type.width(name, np) > 152 * u) name = name.dropLast(1)
+    while (name.isNotEmpty() && type.width(name, np) > 152 * u + 1f) name = name.dropLast(1)
     type.draw(name, x, y + 3.5f * (p - np), np, soft)
     type.draw(spot.time, x + 160 * u, y, p, main)
     dayMark(canvas, type, spot, x + 160 * u, y, p, main)
