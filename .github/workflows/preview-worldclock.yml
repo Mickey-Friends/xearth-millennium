@@ -158,7 +158,7 @@ jobs:
           sleep 6
           shot map-config
           tap "Tektronix orange"; sleep 2
-          down; tap "12-hour" || true; sleep 2
+          tap "12-hour" || true; sleep 2
           for _ in 1 2 3; do down; done
           shot map-config-scrolled
           "$adb" shell am start -W --activity-clear-task -n "$app/.MapConfigActivity" > /dev/null

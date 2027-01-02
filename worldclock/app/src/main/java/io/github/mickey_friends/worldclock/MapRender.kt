@@ -130,7 +130,7 @@ private fun spots(context: Context, places: List<Place>, options: MapOptions, ho
         // Waking hours are the place's own, and may run past midnight.
         val awake = if (place.wake <= place.bed) minute >= place.wake && minute < place.bed
         else minute >= place.wake || minute < place.bed
-        Spot(place.name.take(10), clock(local, options.hours24), at?.first, at?.second ?: 0.0,
+        Spot(place.name.take(11), clock(local, options.hours24), at?.first, at?.second ?: 0.0,
             relativeDay(zone, home, now), offset, awake, up, event)
     }
 
@@ -184,7 +184,7 @@ fun renderMap(
             items += "$n AWAKE/${all.size - n} ASLEEP" to tube.faint
         }
     }
-    val headPitch = 3.1f * u
+    var headPitch = 3.1f * u
     val headLines = mutableListOf<MutableList<Pair<String, Int>>>()
     var used = 0f
     for (item in items) {
@@ -201,8 +201,8 @@ fun renderMap(
     var hourBanner = if (options.map) options.hourBanner else Banner.OFF
     var offsetBanner = if (options.map) options.offsetBanner else Banner.OFF
 
-    val rowHeight = 36f * u
-    val columns = if (w >= 760) 2 else 1
+    var rowHeight = 36f * u
+    var columns = if (w >= 760) 2 else 1
     var rows = if (options.table) (all.size + columns - 1) / columns else 0
     val natural = if (options.map) (w - 2 * pad) * options.projection.shape.toFloat() else 0f
     fun banners() = (if (hourBanner != Banner.OFF) bannerHeight else 0f) + (if (offsetBanner != Banner.OFF) bannerHeight else 0f)
@@ -212,6 +212,25 @@ fun renderMap(
     if (room() < least) hourBanner = Banner.OFF
     if (room() < least) offsetBanner = Banner.OFF
     if (room() < least) headHeight = 0f
+
+    // Room to spare goes to the reader, not to blank space: first one place a line, which
+    // brings back every column, then larger rows, and last a little more height for the map.
+    var tablePitch = 3f * u
+    if (rows > 0 && columns == 2) {
+        val more = (all.size - rows) * rowHeight
+        if (room() - more >= natural) {
+            columns = 1
+            rows = all.size
+        }
+    }
+    if (rows > 0) {
+        val grow = (1 + max(0f, room() - natural) / (rows * rowHeight)).coerceAtMost(1.45f)
+        // Wider type only if the row still fits across.
+        val across = if (columns == 1) (w - 2 * pad) / (600f * u) else 1f
+        val size = min(grow, max(1f, across))
+        rowHeight *= grow
+        tablePitch *= size
+    }
 
     var y = pad / 2
     if (headHeight > 0f) {
@@ -229,9 +248,9 @@ fun renderMap(
     }
 
     if (options.map) {
-        val mapHeight = min(natural, max(1f, room()))
+        val mapHeight = min(natural * 1.3f, max(1f, room()))
         // Keep the projection's shape; a low widget gets a narrower map, centred.
-        val mapWidth = min(w - 2 * pad, mapHeight / options.projection.shape.toFloat())
+        val mapWidth = if (mapHeight >= natural) w - 2 * pad else mapHeight / options.projection.shape.toFloat()
         val left = (w - mapWidth) / 2
         // Spare height goes above and below the map block, not into a gap before the table.
         y += max(0f, (room() - mapHeight) / 2)
@@ -253,12 +272,14 @@ fun renderMap(
         fun offsets(top: Float) {
             // A ruler of hours from home by longitude; real zones wander, the table has the exact ones.
             val homeHours = home.rules.getOffset(now).totalSeconds / 3600.0
-            for (lon in -150..150 step 30) {
-                val off = (lon / 15.0 - homeHours).roundToInt().let { Math.floorMod(it + 11, 24) - 11 }
+            for (off in -10..12 step 2) {
+                val lon = wrap((homeHours + off) * 15)
+                // A label hard against the edge would be cut in half.
+                if (abs(lon) > 172) continue
                 val text = if (off == 0) "HOME" else if (off > 0) "+$off" else "$off"
-                type.draw(text, xOf(lon.toDouble()), top + 5 * u, 2.3f * u, if (off == 0) tube.bright else tube.soft, 0)
+                type.draw(text, xOf(lon), top + 5 * u, 2.3f * u, if (off == 0) tube.bright else tube.soft, 0)
                 paint.color = tube.faint
-                canvas.drawRect(xOf(lon.toDouble()) - 1f, top, xOf(lon.toDouble()) + 1f, top + 3 * u, paint)
+                canvas.drawRect(xOf(lon) - 1f, top, xOf(lon) + 1f, top + 3 * u, paint)
             }
         }
         if (hourBanner == Banner.ABOVE) { hours(y); y += bannerHeight }
@@ -278,7 +299,7 @@ fun renderMap(
         all.take(rows * columns).forEachIndexed { i, spot ->
             val x = pad + (i / rows) * column
             val top = y + (i % rows) * rowHeight + 6 * u
-            drawRow(canvas, type, spot, x, top, column - pad, u, tube)
+            drawRow(canvas, type, spot, x, top, column - pad, tablePitch / 3f, tube)
         }
     }
     return bitmap
@@ -297,7 +318,7 @@ private fun drawRow(canvas: Canvas, type: Type, spot: Spot, x: Float, y: Float, 
     val soft = if (spot.awake) tube.soft else tube.faint
     // Columns in name-sized units; the last ones drop when the row is narrow.
     var name = spot.name
-    while (name.isNotEmpty() && type.width(name, p) > 148 * u) name = name.dropLast(1)
+    while (name.isNotEmpty() && type.width(name, p) > 152 * u) name = name.dropLast(1)
     type.draw(name, x, y, p, soft)
     type.draw(spot.time, x + 160 * u, y, p, main)
     dayMark(canvas, type, spot, x + 160 * u, y, p, main)
@@ -376,8 +397,15 @@ private fun drawWorld(context: Context, canvas: Canvas, box: RectF, options: Map
         }
         paint.color = tube.bright
         canvas.drawPath(edge, paint)
-        paint.style = Paint.Style.FILL
-        canvas.drawCircle(x(sun.lon), y(sun.lat), max(3f, box.width() / 260f), paint)
+        // The Sun overhead, as a star so it is not taken for a city.
+        val sx = x(sun.lon)
+        val sy = y(sun.lat)
+        val r = max(5f, box.width() / 110f)
+        val d = r * 0.7f
+        canvas.drawLine(sx - r, sy, sx + r, sy, paint)
+        canvas.drawLine(sx, sy - r, sx, sy + r, paint)
+        canvas.drawLine(sx - d, sy - d, sx + d, sy + d, paint)
+        canvas.drawLine(sx - d, sy + d, sx + d, sy - d, paint)
     }
     paint.style = Paint.Style.STROKE
     paint.strokeWidth = 1.5f
