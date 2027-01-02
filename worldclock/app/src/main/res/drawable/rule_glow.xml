@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- A 1dp line with the same soft halo as the tube type. Tinted to the time's colour at run time. -->
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item><shape><solid android:color="#40FFFFFF" /></shape></item>
-    <item android:top="1dp" android:bottom="1dp"><shape><solid android:color="#FFFFFFFF" /></shape></item>
-</layer-list>

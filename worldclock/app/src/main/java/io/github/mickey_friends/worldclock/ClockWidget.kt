@@ -7,6 +7,9 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.widget.RemoteViews
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import kotlin.math.roundToInt
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.text.format.DateFormat
@@ -146,6 +149,24 @@ internal fun clockSize(
     return floor(minOf(widthPx * 100f / widest, heightPx * 100f / fontHeight, maxSize * density)).coerceAtLeast(1f)
 }
 
+/** A day mark drawn the way the tube type is: a stroke as heavy as a digit's, with the
+ * same shadow layer for its glow. [top] says which edge of the time it sits on.
+ */
+private fun dayMark(context: Context, look: Look, color: Int, textSize: Float, top: Boolean): Bitmap {
+    val density = context.resources.displayMetrics.density
+    val height = (4f * density).roundToInt()
+    val stroke = (textSize * 0.08f).coerceIn(1f, 2f * density)
+    val y = if (top) 1.5f * density else height - 1.5f * density
+    val bitmap = Bitmap.createBitmap(64, height, Bitmap.Config.ARGB_8888)
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        this.color = color
+        setShadowLayer(6f, 0f, 0f, (look.rule and 0x00FFFFFF) or (0xB0 shl 24))
+    }
+    // Run past both ends so stretching to the time's width keeps the line even.
+    Canvas(bitmap).drawRect(-8f, y - stroke / 2f, 72f, y + stroke / 2f, paint)
+    return bitmap
+}
+
 /**
  * One place, drawn with one of the three cell layouts. Each line shrinks to the
  * room it is given, so a small widget gets small type rather than broken words.
@@ -209,8 +230,10 @@ internal fun cell(
         else -> look.soft
     }
     for (mark in intArrayOf(R.id.previous_day, R.id.next_day)) {
-        if (look.tek) views.setInt(mark, "setColorFilter", timeColor)
-        else views.setInt(mark, "setBackgroundColor", look.rule)
+        if (look.tek) {
+            val size = if (timeSize > 0f) timeSize else 12f * context.resources.displayMetrics.density
+            views.setImageViewBitmap(mark, dayMark(context, look, timeColor, size, mark == R.id.previous_day))
+        } else views.setInt(mark, "setBackgroundColor", look.rule)
     }
     if (day != 0L) {
         val days = kotlin.math.abs(day)

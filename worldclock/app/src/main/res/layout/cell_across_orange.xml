@@ -14,10 +14,10 @@
                 android:gravity="center" android:maxLines="1" android:ellipsize="end"
                 android:textSize="19dp" android:includeFontPadding="false" android:textColor="#FF9A45"
                 android:format12Hour="h:mm a" android:format24Hour="HH:mm" />
-            <ImageView android:id="@+id/previous_day" android:layout_width="match_parent" android:layout_height="3dp"
-                android:layout_gravity="top" android:src="@drawable/rule_glow" android:scaleType="fitXY" android:visibility="invisible" android:importantForAccessibility="no" />
-            <ImageView android:id="@+id/next_day" android:layout_width="match_parent" android:layout_height="3dp"
-                android:layout_gravity="bottom" android:src="@drawable/rule_glow" android:scaleType="fitXY" android:visibility="invisible" android:importantForAccessibility="no" />
+            <ImageView android:id="@+id/previous_day" android:layout_width="match_parent" android:layout_height="4dp"
+                android:layout_gravity="top" android:scaleType="fitXY" android:visibility="invisible" android:importantForAccessibility="no" />
+            <ImageView android:id="@+id/next_day" android:layout_width="match_parent" android:layout_height="4dp"
+                android:layout_gravity="bottom" android:scaleType="fitXY" android:visibility="invisible" android:importantForAccessibility="no" />
         </FrameLayout>
     </FrameLayout>
 </LinearLayout>
