@@ -20,8 +20,8 @@ android {
         applicationId "io.github.mickey_friends.xearth"
         minSdk 26
         targetSdk 36
-        versionCode 16
-        versionName "1.4"
+        versionCode 20
+        versionName "1.5"
         externalNativeBuild {
             // Optimized even in debug builds; the renderer is slow at -O0.
             cmake {
@@ -51,6 +51,29 @@ android {
         buildTypes {
             release {
                 signingConfig signingConfigs.release
+            }
+        }
+    }
+    defaultConfig {
+        manifestPlaceholders = [appLabel: "xearth"]
+    }
+    // A preview installs beside the released app, under its own name.
+    if (System.getenv("XEARTH_PREVIEW")) {
+        // One key kept between builds, so a new preview installs over the last.
+        def previewKey = System.getenv("PREVIEW_KEYSTORE")
+        if (previewKey) {
+            signingConfigs.debug {
+                storeFile file(previewKey)
+                storePassword "android"
+                keyAlias "androiddebugkey"
+                keyPassword "android"
+            }
+        }
+        buildTypes {
+            debug {
+                applicationIdSuffix ".preview"
+                versionNameSuffix "-preview"
+                manifestPlaceholders = [appLabel: "xearth preview"]
             }
         }
     }

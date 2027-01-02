@@ -1,0 +1,184 @@
+name: Preview
+on:
+  push:
+    branches: ['preview/**']
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Check out the public source
+        run: |
+          git init --quiet
+          git fetch --quiet --depth=1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout --quiet --detach FETCH_HEAD
+      - name: Restore the preview key
+        uses: actions/cache@v4
+        with:
+          path: ~/preview.keystore
+          key: xearth-preview-key-v1
+      - name: Build the preview
+        env:
+          XEARTH_PREVIEW: '1'
+        run: |
+          set -o pipefail
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PREVIEW_KEYSTORE="$HOME/preview.keystore"
+          [ -f "$PREVIEW_KEYSTORE" ] || "$JAVA_HOME/bin/keytool" -genkeypair -keystore "$PREVIEW_KEYSTORE" \
+            -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 \
+            -validity 10000 -dname "CN=xearth preview" 2>/dev/null
+          cd android
+          sh ./gradlew --no-daemon testDebugUnitTest assembleDebug 2>&1 | tee "$RUNNER_TEMP/build.log" || {
+            grep -E 'error:|FAILED|wrong|^e:' "$RUNNER_TEMP/build.log" | head -n 8 | while read -r l; do echo "::error::$l"; done
+            exit 1
+          }
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/xearth-preview.apk"
+      - name: Build the release, unsigned
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          cd android
+          sh ./gradlew --no-daemon -q assembleRelease
+          cp app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/"
+      - name: Keep the unsigned release
+        uses: actions/upload-artifact@v4
+        with:
+          name: xearth-release-unsigned
+          path: ${{ runner.temp }}/app-release-unsigned.apk
+      - name: Keep the APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: xearth-preview
+          path: ${{ runner.temp }}/xearth-preview.apk
+      - name: Set the wallpaper on an emulator and watch when it draws
+        run: |
+          set -eo pipefail
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          tools="$ANDROID_HOME/cmdline-tools/latest/bin"
+          image='system-images;android-34;google_apis;x86_64'
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME" "$RUNNER_TEMP/shots"
+          { yes | "$tools/sdkmanager" emulator platform-tools "$image" > /dev/null; } || true
+          echo no | "$tools/avdmanager" create avd -n test -k "$image" -d pixel_6 > /dev/null
+          nohup "$ANDROID_HOME/emulator/emulator" -avd test -no-window -no-audio -no-boot-anim \
+            -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          adb="$ANDROID_HOME/platform-tools/adb"
+          for _ in $(seq 140); do
+            [ "$(timeout 5 "$adb" shell getprop sys.boot_completed 2>/dev/null || true)" = 1 ] && break
+            sleep 3
+          done
+          app=io.github.mickey_friends.xearth.preview
+          shot() { "$adb" exec-out screencap -p > "$RUNNER_TEMP/shots/$1.png"; }
+          tap() {
+            "$adb" shell uiautomator dump /sdcard/ui.xml >/dev/null
+            "$adb" exec-out cat /sdcard/ui.xml > "$RUNNER_TEMP/ui.xml"
+            point=$(python3 -c 'import re, sys, xml.etree.ElementTree as ET
+          for n in ET.parse(sys.argv[1]).iter("node"):
+              if n.get("text", "").lower() == sys.argv[2].lower():
+                  a, b, c, d = map(int, re.findall(r"\d+", n.get("bounds")))
+                  print((a + c) // 2, (b + d) // 2)
+                  break' "$RUNNER_TEMP/ui.xml" "$1")
+            [ -n "$point" ] && "$adb" shell input tap $point
+          }
+          python3 -c 'import PIL' 2>/dev/null || pip install --quiet --break-system-packages pillow
+          frames() { "$adb" logcat -d -s xearth | grep -c 'wallpaper frame' || true; }
+          "$adb" install "$RUNNER_TEMP/xearth-preview.apk"
+          sleep 30
+          "$adb" shell input keyevent KEYCODE_WAKEUP
+          "$adb" shell wm dismiss-keyguard
+          # Classic color, whatever the emulator's light sensor says.
+          prefs() {
+            printf '<map>%s</map>' "$1" |
+              "$adb" shell "run-as $app sh -c 'mkdir -p shared_prefs && cat > shared_prefs/saver.xml'"
+          }
+          set_wallpaper() {
+            "$adb" shell am force-stop "$app"
+            prefs "$1"
+            "$adb" shell am start -W -a android.service.wallpaper.CHANGE_LIVE_WALLPAPER \
+              --ecn android.service.wallpaper.extra.LIVE_WALLPAPER_COMPONENT "$app/io.github.mickey_friends.xearth.XearthWallpaper" > /dev/null
+            sleep 15
+            tap 'Set wallpaper' || echo '::warning::no Set wallpaper button'
+            sleep 5
+            tap 'Home screen' || tap 'Home screen and lock screen' || true
+            sleep 4
+            "$adb" shell input keyevent KEYCODE_HOME
+            sleep 10
+          }
+          # The logcat buffer must hold a minute of frames.
+          "$adb" logcat -G 4M
+          count() { "$adb" logcat -c; sleep "$1"; frames; }
+          set_wallpaper '<string name="night">never</string>'
+          "$adb" shell dumpsys wallpaper | grep -q XearthWallpaper || { echo "::error::wallpaper not set"; exit 1; }
+          shot 1-orbit-a; sleep 8; shot 2-orbit-b
+          orbit=$(count 10)
+          "$adb" shell screenrecord --time-limit 15 --size 540x1200 /sdcard/orbit.mp4
+          "$adb" pull /sdcard/orbit.mp4 "$RUNNER_TEMP/shots/orbit.mp4" > /dev/null
+          "$adb" shell am start -W -a android.settings.SETTINGS > /dev/null
+          sleep 8; covered=$(count 20)
+          "$adb" shell input keyevent KEYCODE_HOME
+          sleep 5
+          "$adb" shell input keyevent KEYCODE_SLEEP
+          sleep 8; off=$(count 20)
+          "$adb" shell input keyevent KEYCODE_WAKEUP
+          "$adb" shell wm dismiss-keyguard
+          "$adb" shell input keyevent KEYCODE_HOME
+          sleep 5
+          "$adb" shell cmd battery unplug
+          "$adb" shell settings put global low_power 1
+          sleep 15; saver=$(count 20)
+          "$adb" shell settings put global low_power 0
+          "$adb" shell cmd battery reset
+          "$adb" shell am start -W -n "$app/io.github.mickey_friends.xearth.SaverSettings" > /dev/null
+          sleep 8; shot 5-settings
+          set_wallpaper '<string name="night">never</string><int name="wallpaperLap" value="300" />'
+          slow=$(count 10)
+          set_wallpaper '<string name="night">never</string><int name="wallpaperLap" value="0" />'
+          still=$(count 40)
+          shot 3-still
+          # Switch the running wallpaper from the app's settings, then back out, as a person would.
+          choose() {
+            "$adb" shell am start -W -n "$app/io.github.mickey_friends.xearth.MainActivity" > /dev/null
+            sleep 5
+            tap '⋮'; sleep 2
+            tap 'Looks and motion'; sleep 5
+            tap "$1" || echo "::error::no choice $1"
+            sleep 2
+            [ -z "${2:-}" ] || shot "$2"
+            "$adb" shell input keyevent KEYCODE_BACK; sleep 2
+            "$adb" shell input keyevent KEYCODE_BACK; sleep 8
+          }
+          choose 'Orbit, one lap in 1 minute, satellites wiggle' 6-live-settings; to_quick=$(count 10)
+          choose 'Slow orbit, one lap in 5 minutes'; to_slow=$(count 10)
+          choose 'Still (Battery Saver does this too)'; to_still=$(count 30)
+          shot 7-live-still-a; sleep 8; shot 7-live-still-b
+          choose 'Orbit, one lap in 1 minute, satellites wiggle'; again=$(count 10)
+          shot 8-live-orbit-a; sleep 8; shot 8-live-orbit-b
+          echo "::notice title=live switch::frames after choosing in the app: quick 10 s $to_quick, slow 10 s $to_slow, still 30 s $to_still, quick again 10 s $again"
+          [ "$to_quick" -ge 100 ] && [ "$to_slow" -ge 30 ] && [ "$to_slow" -le 90 ] && [ "$to_still" -le 3 ] && [ "$again" -ge 100 ] ||
+            { echo "::error::choosing a motion did not change the running wallpaper"; exit 1; }
+          set_wallpaper '<string name="night">always</string>'
+          shot 4-orbit-dark-a; sleep 8; shot 4-orbit-dark-b
+          "$adb" logcat -b crash -d > "$RUNNER_TEMP/crash.txt"
+          if grep -q mickey_friends "$RUNNER_TEMP/crash.txt"; then
+            grep -E 'Exception|Fatal|at io' "$RUNNER_TEMP/crash.txt" | head -n 6 | while read -r l; do echo "::error::$l"; done
+            exit 1
+          fi
+          moved=$(python3 -c 'import sys
+          from PIL import Image, ImageChops
+          a, b = (Image.open(p).convert("RGB").crop((0, 300, 1080, 1300)) for p in sys.argv[1:])
+          print(sum(1 for p in ImageChops.difference(a, b).getdata() if max(p) > 40))' "$RUNNER_TEMP/shots/1-orbit-a.png" "$RUNNER_TEMP/shots/2-orbit-b.png")
+          echo "::notice title=wallpaper::frames: orbit 10 s $orbit, slow 10 s $slow, still 40 s $still, covered 20 s $covered, screen off 20 s $off, battery saver 20 s $saver; pixels changed in 8 s of orbit $moved"
+          [ "$orbit" -ge 20 ] && [ "$slow" -ge 10 ] && [ "$still" -le 3 ] && [ "$covered" -eq 0 ] && [ "$off" -eq 0 ] &&
+            [ "$saver" -le 2 ] && [ "$moved" -ge 2000 ] ||
+            { echo "::error::wallpaper drew at the wrong times or did not move"; exit 1; }
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xearth-wallpaper-pictures
+          path: ${{ runner.temp }}/shots

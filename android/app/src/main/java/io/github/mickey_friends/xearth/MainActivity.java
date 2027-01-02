@@ -2,7 +2,9 @@ package io.github.mickey_friends.xearth;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.WallpaperManager;
 import android.content.ActivityNotFoundException;
+import android.content.ComponentName;
 import android.content.Intent;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
@@ -97,6 +99,17 @@ public final class MainActivity extends Activity {
             startActivity(new Intent(this, SaverSettings.class));
             return true;
         });
+        menu.getMenu().add("Set as live wallpaper").setOnMenuItemClickListener(item -> {
+            try {
+                startActivity(new Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER)
+                        .putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,
+                                new ComponentName(this, XearthWallpaper.class)));
+            } catch (ActivityNotFoundException e) {
+                Toast.makeText(this, "Look for Live wallpapers in your wallpaper settings",
+                        Toast.LENGTH_LONG).show();
+            }
+            return true;
+        });
         menu.getMenu().add("Screen saver settings").setOnMenuItemClickListener(item -> {
             try {
                 startActivity(new Intent(Settings.ACTION_DREAM_SETTINGS));
@@ -108,7 +121,7 @@ public final class MainActivity extends Activity {
         });
         menu.getMenu().add("About and licenses").setOnMenuItemClickListener(item -> {
             new AlertDialog.Builder(this)
-                    .setTitle("xearth 1.4")
+                    .setTitle("xearth 1.5")
                     .setMessage(asset("LICENSE") + "\n\n" + asset("ADOBE-FONT-LICENSE.txt")
                             + "\n\n" + asset("HYG-LICENSE.txt")
                             + "\n\nSatellite orbits: CelesTrak (celestrak.org)."

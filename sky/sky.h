@@ -48,6 +48,8 @@ int xearth_sgp4(const XEarthElements *elements, double unix_time,
 /* Where one satellite fell in the frame. arm is how far its cross reaches. */
 typedef struct {
   int x, y, arm, number;
+  int altitude;             /* kilometres above the ground */
+  int lit;                  /* whether the Sun is on it */
 } XEarthMark;
 
 /* Draws the satellites over the frame; those behind the globe are hidden.

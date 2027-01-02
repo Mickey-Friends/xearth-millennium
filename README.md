@@ -11,8 +11,8 @@ xearth Millennium - Kirk Lauritz Johnson's xearth, the Earth as seen from space,
 ## SYNOPSIS
 
 - **Asked:** find the old xearth, the globe with cities plotted on it, then make its drawing code run on a phone, a Mac and more, from one cleaned-up core.
-- **Built:** the original renderer behind a small frame API, with a command line and X11 build, a macOS screensaver, an Android screen saver and viewer, and a Windows viewer.
-- **Status:** the [macOS](https://github.com/Mickey-Friends/xearth-millennium/releases/tag/macos-v1.1), [Android](https://github.com/Mickey-Friends/xearth-millennium/releases/tag/android-v1.4) and [Windows](https://github.com/Mickey-Friends/xearth-millennium/releases/tag/windows-v1.1) downloads are public. The Windows one passes its automated checks, but no person has tried it yet. Built December 29 to 30, 2026.
+- **Built:** the original renderer behind a small frame API, with a command line and X11 build, a macOS screensaver, an Android screen saver, live wallpaper and viewer, and a Windows viewer.
+- **Status:** the [macOS](https://github.com/Mickey-Friends/xearth-millennium/releases/tag/macos-v1.1), [Android](https://github.com/Mickey-Friends/xearth-millennium/releases/tag/android-v1.5) and [Windows](https://github.com/Mickey-Friends/xearth-millennium/releases/tag/windows-v1.1) downloads are public. The Windows one passes its automated checks, but no person has tried it yet. Built December 29 to 30, 2026.
 
 ![Emulator shots of the Android screen saver in several looks, its settings and its clock tubes](docs/images/android-emulator.jpg)
 
@@ -28,7 +28,7 @@ The picture is still the original's: the same projection, sunlight, coastlines, 
 |---|---|---|
 | Linux and X11 | [linux/](linux/README.md) | the root window, or PNG files |
 | macOS | [macos/](macos/README.md) | screensaver |
-| Android | [android/](android/README.md) | screen saver and viewer |
+| Android | [android/](android/README.md) | screen saver, live wallpaper and viewer |
 | Windows | [windows/](windows/README.md) | viewer |
 
 Android also has looks the original never had: orange night, green and orange Tektronix vector drawings, and a Nixie tube clock. It can also put the real stars behind the globe, the brightest satellites around it and planes on it, and mark earthquakes, storms, wildfires, Finnish ships and trains, the Sun, Moon and planets. [How those were chosen](docs/looks.md) tells that story with pictures.
@@ -112,7 +112,7 @@ For building and checking I used a Linux sandbox, an Android emulator, GitHub's 
 
 ## INSTALLATION
 
-**Android.** Download the APK from the [Android release](https://github.com/Mickey-Friends/xearth-millennium/releases/tag/android-v1.4), open it, and allow the install when asked. Then pick xearth under Settings > Display & touch > Screen saver. For the dark-room look, turn Android's own "Low light mode" off.
+**Android.** Download the APK from the [Android release](https://github.com/Mickey-Friends/xearth-millennium/releases/tag/android-v1.5), open it, and allow the install when asked. Then pick xearth under Settings > Display & touch > Screen saver, or choose "Set as live wallpaper" in the app. For the dark-room look, turn Android's own "Low light mode" off.
 
 **macOS.** Download the ZIP from the [macOS release](https://github.com/Mickey-Friends/xearth-millennium/releases/tag/macos-v1.1). The saver is not notarized, so macOS may block it at first. The [macOS notes](macos/README.md) walk through it.
 
@@ -164,7 +164,7 @@ TZ=UTC ./build-headless/xearth -png -size 800,600 -time 1734782400 \
 
 - No person has used the Windows viewer yet.
 - Nobody has reported trying the Mac saver by hand.
-- Android 1.4 has not yet been confirmed on a real phone.
+- The Android live wallpaper was tried on one phone, a Pixel, as a preview build. The 1.5 release build itself has only run on an emulator.
 - Ships and trains cover only Finland, which publishes them openly. Amtrak trains and tagged animals are left out: their terms do not clearly allow this use.
 - Planes show only near your places and ten busy cities.
 - Battery use, heat and frame rate on a phone are not measured.

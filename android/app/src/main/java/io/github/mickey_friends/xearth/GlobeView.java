@@ -1,6 +1,7 @@
 package io.github.mickey_friends.xearth;
 
 import android.content.Context;
+import android.content.pm.ApplicationInfo;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -8,6 +9,7 @@ import android.graphics.Paint;
 import android.graphics.Rect;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.os.SystemClock;
 import android.util.Log;
 import android.view.GestureDetector;
@@ -33,6 +35,13 @@ final class GlobeView extends View {
     private static final long RETRACE_MILLIS = 12000;
     /** A low satellite crosses a degree in about 15 seconds. */
     private static final long SATELLITE_MILLIS = 5000;
+    /** A wallpaper moves its satellites far less often, and rests between. */
+    private static final long WALLPAPER_SATELLITE_MILLIS = 30000;
+    /** Coming back to the home screen sooner than this reuses the picture. */
+    private static final long WALLPAPER_FRESH_MILLIS = 30000;
+    /** Degrees the day and night view stands east of the sun, and north of the equator. */
+    private static final double EVENING = 65;
+    private static final double EVENING_LATITUDE = 25;
 
     private static final ExecutorService RENDER_THREAD =
             Executors.newSingleThreadExecutor();
@@ -50,11 +59,22 @@ final class GlobeView extends View {
     private final int lapSeconds;
     /** Frames are reused: at many a second, new ones would churn memory. */
     private final Bitmap[] buffers = new Bitmap[3];
+    /** For a live wallpaper, which has no window: what puts the view on its surface. */
+    private Runnable host;
+    private boolean hostShowing;
     /** The satellites' crosses that go with each buffer, and with the frame shown. */
-    private final int[][] crossings = new int[3][3 + 4 * 400];
+    private final int[][] crossings = new int[3][3 + 6 * 400];
+    /** Which of Twinkle's ways the crosses move. */
+    private int twinkle;
     private int[] crosses;
     private final Paint crossPaint = new Paint();
     private int buffer;
+    /** A wallpaper: no beam, and it stops altogether when out of sight. */
+    private boolean calm;
+    /** Where the wallpaper's orbit set out from. */
+    private double orbitFrom;
+    private long shownAt;
+    private boolean outdated;
     private double startLongitude;
     private long startMillis;
     private long renderedMillis;
@@ -145,6 +165,71 @@ final class GlobeView extends View {
         super.onDetachedFromWindow();
     }
 
+    /** Draws for a wallpaper, which is on screen for hours and must be cheap. */
+    void calm() {
+        calm = true;
+        writing = false;
+        orbitFrom = Renderer.sunPosition()[1];
+    }
+
+    /** Seconds for a lap of the wallpaper's orbit; 0 holds it still, as Battery Saver does. */
+    private int wallpaperLap() {
+        return saving() ? 0 : SaverSettings.wallpaperLap(getContext());
+    }
+
+    /** A setting changed: the picture held for the next visit will not do. */
+    void outdate() {
+        outdated = true;
+        if (showing()) {
+            requestFrame();
+        }
+    }
+
+    /** Lets a wallpaper stand in for the window this view does not have. */
+    void host(Runnable redraw, boolean showing) {
+        host = redraw;
+        hostShowing = showing;
+        ui.removeCallbacks(refresh);
+        ui.removeCallbacks(nextFrame);
+        ui.removeCallbacks(tick);
+        if (showing) {
+            invalidate();
+            long age = SystemClock.elapsedRealtime() - shownAt;
+            if (shown == null || outdated || age >= WALLPAPER_FRESH_MILLIS
+                    || calm && wallpaperLap() > 0) {
+                requestFrame();
+            } else if (moving()) {
+                ui.postDelayed(nextFrame, WALLPAPER_FRESH_MILLIS - age);
+            }
+            ui.postDelayed(refresh, REFRESH_MILLIS);
+        }
+    }
+
+    /** Whether something on the wallpaper's globe moves between the sun's redraws. */
+    private boolean moving() {
+        return !saving() && (SaverSettings.satellites(getContext())
+                || SaverSettings.planes(getContext()) || SaverSettings.starlink(getContext())
+                || SaverSettings.layers(getContext()) != 0);
+    }
+
+    private boolean saving() {
+        PowerManager power = (PowerManager) getContext().getSystemService(Context.POWER_SERVICE);
+        return power != null && power.isPowerSaveMode();
+    }
+
+    private boolean showing() {
+        return host != null ? hostShowing
+                : isAttachedToWindow() && getWindowVisibility() == VISIBLE;
+    }
+
+    @Override
+    public void invalidate() {
+        super.invalidate();
+        if (host != null && hostShowing) {
+            host.run();
+        }
+    }
+
     /** Draws a new frame. Requests made while one is in progress are merged. */
     void requestFrame() {
         // Vectors are cheap to draw and want every pixel of the screen.
@@ -161,7 +246,7 @@ final class GlobeView extends View {
         rendering = true;
         stale = false;
         double beam = -1;
-        if (Look.isVector(style)) {
+        if (Look.isVector(style) && !calm) {
             long now = SystemClock.elapsedRealtime();
             if (drawFrom == 0) {
                 drawFrom = now;
@@ -186,6 +271,25 @@ final class GlobeView extends View {
             lat = view[0];
             lon = view[1];
         }
+        if (calm) {
+            outdated = false;
+            // Stand east of the sun, so that night is in view too.
+            int lap = wallpaperLap();
+            if (sun && lap > 0) {
+                double[] view = Orbit.position(
+                        SystemClock.elapsedRealtime() / (lap * 1000.0), orbitFrom);
+                lat = view[0];
+                lon = view[1];
+                sun = false;
+            } else if (sun && SaverSettings.terminator(getContext())) {
+                lon = Math.IEEEremainder(Renderer.sunPosition()[1] + EVENING, 360);
+                lat = EVENING_LATITUDE;
+                sun = false;
+            }
+            if ((getContext().getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+                Log.d("xearth", "wallpaper frame");
+            }
+        }
         final boolean followTheSun = sun;
         final int drawStyle = style;
         final boolean drawDim = dim;
@@ -197,6 +301,11 @@ final class GlobeView extends View {
         final boolean satellites = SaverSettings.satellites(getContext());
         if (satellites) {
             Satellites.BRIGHT.refresh(getContext(), null);
+        }
+        // A wallpaper only wiggles: the other ways cost more frames.
+        twinkle = calm ? Twinkle.WIGGLE : SaverSettings.twinkle(getContext());
+        if (satellites && twinkle == Twinkle.BRIGHTNESS) {
+            Sizes.refresh(getContext());
         }
         final boolean starlink = SaverSettings.starlink(getContext());
         if (starlink) {
@@ -232,13 +341,24 @@ final class GlobeView extends View {
                     shown = frame;
                     crosses = found;
                     shownScale = frameScale;
+                    shownAt = SystemClock.elapsedRealtime();
                     invalidate();
                 }
                 if (stale) {
                     requestFrame();
+                } else if (calm) {
+                    ui.removeCallbacks(nextFrame);
+                    int lap = wallpaperLap();
+                    if (showing() && lap > 0) {
+                        // About 15 frames a second for the quick lap, 6 for the slow one.
+                        long interval = lap > 120 ? 166 : 66;
+                        ui.postDelayed(nextFrame, Math.max(20, interval - took));
+                    } else if (showing() && moving()) {
+                        ui.postDelayed(nextFrame, WALLPAPER_SATELLITE_MILLIS);
+                    }
                 } else if ((lapSeconds > 0 || Look.isVector(drawStyle) || satellites || planes || starlink
                         || layers != 0)
-                        && isAttachedToWindow() && getWindowVisibility() == VISIBLE) {
+                        && showing()) {
                     // A vector picture never rests: the beam keeps going round.
                     if (lapSeconds > 0 && !writing) {
                         logPace(took);
@@ -277,10 +397,11 @@ final class GlobeView extends View {
             // The tubes are never quite still.
             ui.removeCallbacks(tick);
             ui.postDelayed(tick, CLOCK_FRAME_MILLIS);
-        } else if (twinkling) {
+        } else if (twinkling && (!calm || wallpaperLap() > 0)) {
             // Only the view redraws; the globe underneath is the same bitmap.
             ui.removeCallbacks(tick);
-            ui.postDelayed(tick, Twinkle.untilNext(SystemClock.uptimeMillis()));
+            ui.postDelayed(tick, twinkle == Twinkle.WIGGLE
+                    ? Twinkle.untilNext(SystemClock.uptimeMillis()) : Twinkle.SMOOTH_MILLIS);
         }
     }
 
@@ -289,15 +410,45 @@ final class GlobeView extends View {
         long now = SystemClock.uptimeMillis();
         int dot = crosses[2];
         int size = dot * shownScale;
-        crossPaint.setColor(crosses[1]);
+        int color = crosses[1];
+        float[] look = new float[4];
+        int sunlit = 0;
         for (int n = 0; n < crosses[0]; n++) {
-            int at = 3 + 4 * n;
-            int[] move = Twinkle.offset(now, crosses[at + 3]);
-            int x = destination.left + (crosses[at] + move[0] * dot) * shownScale;
-            int y = destination.top + (crosses[at + 1] + move[1] * dot) * shownScale;
-            int reach = crosses[at + 2] * size;
+            sunlit += crosses[3 + 6 * n + 5];
+        }
+        int flash = Twinkle.glintChoice(now, sunlit);
+        float strength = Twinkle.glintStrength(now);
+        int seen = 0;
+        for (int n = 0; n < crosses[0]; n++) {
+            int at = 3 + 6 * n;
+            int number = crosses[at + 3];
+            boolean lit = crosses[at + 5] != 0;
+            Twinkle.look(look, twinkle, now, number, crosses[at + 2], crosses[at + 4],
+                    lit, Sizes.of(number));
+            float x = destination.left + (crosses[at] + look[0] * dot) * shownScale;
+            float y = destination.top + (crosses[at + 1] + look[1] * dot) * shownScale;
+            float reach = (int) look[2] * size;
+            boolean glinting = twinkle == Twinkle.GLINT && lit && seen++ == flash
+                    && strength > 0;
+            crossPaint.setColor(Twinkle.shade(color, look[3], glinting ? strength : 0));
+            if (glinting) {
+                reach += Math.round(4 * strength) * size;
+            }
             canvas.drawRect(x - reach, y, x + reach + size, y + size, crossPaint);
             canvas.drawRect(x, y - reach, x + size, y + reach + size, crossPaint);
+            if (glinting && strength > 0.5f) {
+                // The flare's core, and short rays on the slant.
+                canvas.drawRect(x - size, y - size, x + 2 * size, y + 2 * size, crossPaint);
+                for (int k = 2; k <= 3; k++) {
+                    for (int sx = -1; sx <= 1; sx += 2) {
+                        for (int sy = -1; sy <= 1; sy += 2) {
+                            float px = x + sx * k * size;
+                            float py = y + sy * k * size;
+                            canvas.drawRect(px, py, px + size, py + size, crossPaint);
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -331,7 +482,7 @@ final class GlobeView extends View {
             if (style != newStyle) {
                 // A vector look arrives the way a tube would show it: drawn.
                 finishWriting();
-                writing = Look.isVector(newStyle);
+                writing = !calm && Look.isVector(newStyle);
                 drawFrom = 0;
             }
             style = newStyle;

@@ -46,6 +46,11 @@ public final class SaverSettings extends Activity {
         return store(context).getString("night", NIGHT_AUTO);
     }
 
+    /** One of Twinkle's ways; the plain wiggle unless chosen. */
+    static int twinkle(Context context) {
+        return store(context).getInt("twinkle", Twinkle.WIGGLE);
+    }
+
     static int stars(Context context) {
         return store(context).getInt("stars", SKY_REAL);
     }
@@ -75,6 +80,16 @@ public final class SaverSettings extends Activity {
 
     static boolean clock(Context context) {
         return store(context).getBoolean("nixieClock", true);
+    }
+
+    /** Seconds for one lap of the wallpaper's orbit; 0 holds it still. */
+    static int wallpaperLap(Context context) {
+        return store(context).getInt("wallpaperLap", DEFAULT_LAP);
+    }
+
+    /** Whether the wallpaper looks from the evening side, to keep night in view. */
+    static boolean terminator(Context context) {
+        return store(context).getBoolean("wallpaperTerminator", true);
     }
 
     static int style(Context context, boolean dark) {
@@ -112,7 +127,7 @@ public final class SaverSettings extends Activity {
         }
         page.addView(which);
 
-        heading(page, "Screen saver motion");
+        heading(page, "Screen saver motion (not the wallpaper)");
         RadioGroup motion = new RadioGroup(this);
         int[] laps = {SLOW_LAP, DEFAULT_LAP, 0};
         String[] names = {"Slow orbit, one lap in 5 minutes",
@@ -175,6 +190,26 @@ public final class SaverSettings extends Activity {
         });
         describeOrbits(orbits, satellites(this));
 
+        heading(page, "Satellite twinkle");
+        RadioGroup ways = new RadioGroup(this);
+        String[] wayNames = {"Wiggle (as in 1.4)", "Wiggle with a rare glint",
+                "Energy follows brightness", "Smooth drift"};
+        for (int i = 0; i < wayNames.length; i++) {
+            int value = i;
+            RadioButton button = choice(ways, 301 + i, wayNames[i]);
+            button.setOnClickListener(
+                    view -> store(this).edit().putInt("twinkle", value).apply());
+            if (value == twinkle(this)) {
+                ways.check(301 + i);
+            }
+        }
+        page.addView(ways);
+        TextView how = new TextView(this);
+        how.setText("The glint is a nod to the old Iridium flares, timed at random. "
+                + "Brightness is an estimate from radar size (CelesTrak), height and "
+                + "whether the Sun is on it.");
+        page.addView(how);
+
         CheckBox starlink = new CheckBox(this);
         starlink.setText("Show Starlink, thousands of tiny dots");
         starlink.setTextSize(17);
@@ -227,6 +262,39 @@ public final class SaverSettings extends Activity {
 
         ScrollView scroll = new ScrollView(this);
         scroll.setFitsSystemWindows(true);
+        android.widget.Button wallpaper = new android.widget.Button(this);
+        wallpaper.setText("Set as live wallpaper");
+        wallpaper.setOnClickListener(v -> startActivity(new android.content.Intent(
+                android.app.WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER)
+                .putExtra(android.app.WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,
+                        new android.content.ComponentName(this, XearthWallpaper.class))));
+        page.addView(wallpaper, 0);
+        CheckBox evening = new CheckBox(this);
+        evening.setText("Still wallpaper shows day and night");
+        evening.setTextSize(17);
+        evening.setMinHeight(dp(48));
+        evening.setChecked(terminator(this));
+        evening.setOnCheckedChangeListener((view, on) ->
+                store(this).edit().putBoolean("wallpaperTerminator", on).apply());
+        page.addView(evening, 1);
+        RadioGroup wallpaperMotion = new RadioGroup(this);
+        int[] wallpaperLaps = {DEFAULT_LAP, SLOW_LAP, 0};
+        String[] wallpaperNames = {"Orbit, one lap in 1 minute, satellites wiggle",
+                "Slow orbit, one lap in 5 minutes", "Still (Battery Saver does this too)"};
+        for (int i = 0; i < wallpaperLaps.length; i++) {
+            int lap = wallpaperLaps[i];
+            RadioButton button = choice(wallpaperMotion, 401 + i, wallpaperNames[i]);
+            button.setOnClickListener(
+                    view -> store(this).edit().putInt("wallpaperLap", lap).apply());
+            if (lap == wallpaperLap(this)) {
+                wallpaperMotion.check(401 + i);
+            }
+        }
+        page.addView(wallpaperMotion, 1);
+        TextView motionHeading = new TextView(this);
+        motionHeading.setText("Wallpaper motion (home screen)");
+        motionHeading.setTextSize(20);
+        page.addView(motionHeading, 1);
         scroll.addView(page);
         setContentView(scroll);
     }

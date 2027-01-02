@@ -2,13 +2,13 @@
 
 *Part of [xearth Millennium](../README.md), restored and ported by [Instinct](https://instinct.com/) with a happy human.*
 
-One app, two ways to see the globe, both drawn by the same C renderer as the
+One app, three ways to see the globe, all drawn by the same C renderer as the
 rest of this tree. [How the colors and styles were chosen](../docs/looks.md).
 
 ## Install
 
-Download `xearth-1.4-android.apk` from
-[the latest Android release](https://github.com/Mickey-Friends/xearth-millennium/releases/tag/android-v1.4),
+Download `xearth-1.5-android.apk` from
+[the latest Android release](https://github.com/Mickey-Friends/xearth-millennium/releases/tag/android-v1.5),
 open it on the phone and allow installing from that source when asked. Android
 8.0 or newer. It is not from the Play Store, so Play Protect may warn. The app
 asks for one permission, network access,
@@ -27,6 +27,16 @@ different key, and your choices and added places start fresh.
 - **Screen saver.** Settings > Display & touch > Screen saver, choose xearth.
   It orbits the globe, tilted 30 degrees, one lap a minute (or every
   five minutes, or held still under the sun: the card's settings), and ends on a touch.
+- **Live wallpaper.** "Set as live wallpaper" in the app's menu or under "Looks
+  and motion". The globe orbits behind the home screen, one lap a minute with
+  the satellites wiggling, or one lap in five minutes, or held still (by
+  default with day and night both in view). It draws only while it can be seen,
+  and Battery Saver holds it still. It has no beam sweep in the vector looks.
+  "Wallpaper motion" and "Screen saver motion" are separate settings.
+- **Twinkle.** Four ways for the satellites to move in the viewer and screen
+  saver: wiggle (the default), wiggle with a rare glint, energy that follows
+  each satellite's estimated brightness, or a smooth drift. The brightness one
+  fetches radar sizes from CelesTrak. The wallpaper only wiggles.
 - **Defaults.** Classic color in a lit room, orange Tektronix in a dark one,
   following the room's light, a one minute orbit, the clock on, accurate stars
   and satellites on (so a new install fetches from CelesTrak).
