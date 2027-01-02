@@ -28,14 +28,19 @@ class FitActivity : Activity() {
             orientation = if (across) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
             setBackgroundColor(look.card.toInt())
             val pad = if (layout == R.layout.cell_until) 6 else 2
-            setPadding(dp(if (across) 4 else 10), dp(pad), dp(if (across) 4 else 10), dp(pad))
+            val side = when { across -> 4; layout == R.layout.cell_until -> 10; else -> 4 }
+            setPadding(dp(side), dp(pad), dp(side), dp(pad))
             val first = soonest(places, home, now)
             val cellHeight = when {
                 across -> (height - 2 * pad).toFloat()
                 layout == R.layout.cell_until -> (height - 2f * pad) / places.size
-                else -> ((height - 2 * pad) / places.size).coerceAtMost(44).toFloat()
+                else -> minOf((height - 2f * pad) / places.size, downRowHeight(context, width - DOWN_INSETS, look, true))
             }
-            val cellWidth = if (across) (width - 8f) / places.size else width - 20f
+            val cellWidth = when {
+                across -> (width - 8f) / places.size
+                layout == R.layout.cell_until -> width - 20f
+                else -> width - DOWN_INSETS
+            }
             val timeSize = clockSize(context, layout, cellWidth, cellHeight, true, look)
             places.forEachIndexed { i, place ->
                 val until = layout == R.layout.cell_until
@@ -48,7 +53,7 @@ class FitActivity : Activity() {
                     when {
                         across -> LinearLayout.LayoutParams(0, -1, 1f)
                         until -> LinearLayout.LayoutParams(-1, 0, 1f)
-                        else -> LinearLayout.LayoutParams(-1, dp(((height - 2 * pad) / places.size).coerceAtMost(44)))
+                        else -> LinearLayout.LayoutParams(-1, dp(cellHeight.toInt()))
                     },
                 )
                 if (!across && !until && i < places.lastIndex) {

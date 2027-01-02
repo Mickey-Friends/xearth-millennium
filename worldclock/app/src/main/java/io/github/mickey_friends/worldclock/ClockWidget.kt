@@ -74,12 +74,13 @@ abstract class ClockWidget(private val across: Boolean, private val until: Boole
         val size = LocalSize.current
         val count = places.size.coerceAtLeast(1)
         val layout = if (across) R.layout.cell_across else if (until) R.layout.cell_until else R.layout.cell_down
-        val rowWidth = if (across) (size.width.value - 8f) / count else size.width.value - 28f
+        val rowWidth = if (across) (size.width.value - 8f) / count else size.width.value - if (until) 28f else DOWN_INSETS
         val contentHeight = (size.height.value - 2 * pad).coerceAtLeast(1f)
         val rowHeight = when {
             across -> minOf(contentHeight, 42f)
             until -> contentHeight / count
-            else -> minOf(contentHeight / count, 44f)
+            // The column's times fill its width; a row is only as tall as that takes.
+            else -> minOf(contentHeight / count, downRowHeight(context, rowWidth, look))
         }
         val height = if (across) rowHeight + 2 * pad else size.height.value
         val box = GlanceModifier.fillMaxWidth().height(height.dp).background(Color(look.card))
@@ -90,7 +91,7 @@ abstract class ClockWidget(private val across: Boolean, private val until: Boole
                 places.forEach { AndroidRemoteViews(cell(context, it, layout, false, timesBright, home, now, timeSize, look), GlanceModifier.defaultWeight().fillMaxHeight()) }
             }
         } else {
-            Column(box.padding(horizontal = 10.dp)) {
+            Column(box.padding(horizontal = if (until) 10.dp else 4.dp)) {
                 val first = if (until) soonest(places, home, now) else -1
                 places.forEachIndexed { i, place ->
                     val view = cell(context, place, layout, i == first, timesBright, home, now, timeSize, look)
@@ -115,6 +116,28 @@ abstract class ClockWidget(private val across: Boolean, private val until: Boole
 
 }
 
+/** What the vertical widget's own padding takes from its width, both sides together. */
+internal const val DOWN_INSETS = 16f
+
+/** The row that lets a column time be as large as its width allows. */
+internal fun downRowHeight(
+    context: Context, widthDp: Float, look: Look, use24Hour: Boolean = DateFormat.is24HourFormat(context),
+): Float {
+    val size = clockSize(context, R.layout.cell_down, widthDp, 10_000f, use24Hour, look)
+    val density = context.resources.displayMetrics.density
+    val font = clockPaint(look).fontMetrics.run { descent - ascent } / 100f
+    // The inverse of the height limit in clockSize, with a pixel to spare for rounding.
+    return (size * font + 2f * density + 3f) / (DOWN_SHARE * density) + 2f
+}
+
+private const val DOWN_SHARE = 4.6f / 7.6f
+
+private fun clockPaint(look: Look) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    textSize = 100f
+    // The tube looks set fixed-width type, which runs wider.
+    if (look.tek) typeface = Typeface.MONOSPACE
+}
+
 /** Set the live clock size before layout. It can then wrap to the time string,
  * and the matching hairline never has to compete with it for row height.
  */
@@ -126,16 +149,12 @@ internal fun clockSize(
     val (widthInset, fraction, maxSize) = when (layout) {
         R.layout.cell_across -> Triple(2f, 4f / 7f, 19f)
         R.layout.cell_until -> Triple(0f, 2.6f / 9.2f, 12f)
-        else -> Triple(0f, 4.6f / 7.6f, 24f)
+        else -> Triple(0f, DOWN_SHARE, 120f)
     }
     val sample = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
     // Fit both localized day periods before the clock starts ticking.
     val pattern = if (use24Hour) "HH:mm" else "h:mm a"
-    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textSize = 100f
-        // The tube looks set fixed-width type, which runs wider.
-        if (look.tek) typeface = Typeface.MONOSPACE
-    }
+    val paint = clockPaint(look)
     val widest = listOf(11, 23).maxOf { hour ->
         sample.set(Calendar.HOUR_OF_DAY, hour)
         sample.set(Calendar.MINUTE, 58)
