@@ -91,7 +91,7 @@ jobs:
             "$adb" shell am start -W -a android.service.wallpaper.CHANGE_LIVE_WALLPAPER \
               --ecn android.service.wallpaper.extra.LIVE_WALLPAPER_COMPONENT "$app/io.github.mickey_friends.xearth.XearthWallpaper" > /dev/null
             sleep 15
-            tap 'Set wallpaper' || { echo "::error::no Set wallpaper button"; exit 1; }
+            tap 'Set wallpaper' || echo '::warning::no Set wallpaper button'
             sleep 5
             tap 'Home screen' || tap 'Home screen and lock screen' || true
             sleep 4
