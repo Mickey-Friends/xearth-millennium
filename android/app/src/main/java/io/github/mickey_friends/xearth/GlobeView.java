@@ -299,7 +299,8 @@ final class GlobeView extends View {
         if (satellites) {
             Satellites.BRIGHT.refresh(getContext(), null);
         }
-        twinkle = SaverSettings.twinkle(getContext());
+        // A wallpaper only wiggles: the other ways cost more frames.
+        twinkle = calm ? Twinkle.WIGGLE : SaverSettings.twinkle(getContext());
         if (satellites && twinkle == Twinkle.BRIGHTNESS) {
             Sizes.refresh(getContext());
         }
@@ -393,7 +394,7 @@ final class GlobeView extends View {
             // The tubes are never quite still.
             ui.removeCallbacks(tick);
             ui.postDelayed(tick, CLOCK_FRAME_MILLIS);
-        } else if (twinkling && !calm) {
+        } else if (twinkling && (!calm || wallpaperLap() > 0)) {
             // Only the view redraws; the globe underneath is the same bitmap.
             ui.removeCallbacks(tick);
             ui.postDelayed(tick, twinkle == Twinkle.WIGGLE
