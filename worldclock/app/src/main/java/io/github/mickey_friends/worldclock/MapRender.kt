@@ -115,7 +115,9 @@ private fun spots(context: Context, places: List<Place>, options: MapOptions, ho
         val zone = place.zoneId(home)
         val local = now.atZone(zone)
         val minute = local.hour * 60 + local.minute
-        val at = position(context, zone)
+        val lat = place.lat
+        val lon = place.lon
+        val at = if (lat != null && lon != null) lat to lon else position(context, zone)
         val offset = offset(zone, home, now).removeSuffix("h").ifEmpty { "+0" }
         var up = true
         var event = ""
@@ -130,7 +132,7 @@ private fun spots(context: Context, places: List<Place>, options: MapOptions, ho
         // Waking hours are the place's own, and may run past midnight.
         val awake = if (place.wake <= place.bed) minute >= place.wake && minute < place.bed
         else minute >= place.wake || minute < place.bed
-        Spot(place.name.take(11), clock(local, options.hours24), at?.first, at?.second ?: 0.0,
+        Spot(place.name.take(18), clock(local, options.hours24), at?.first, at?.second ?: 0.0,
             relativeDay(zone, home, now), offset, awake, up, event)
     }
 
@@ -317,9 +319,11 @@ private fun drawRow(canvas: Canvas, type: Type, spot: Spot, x: Float, y: Float, 
     val main = if (spot.awake) tube.bright else tube.faint
     val soft = if (spot.awake) tube.soft else tube.faint
     // Columns in name-sized units; the last ones drop when the row is narrow.
+    // A long name is set a little smaller before any of it is cut.
+    val np = p * min(1f, 152 * u / type.width(spot.name, p)).coerceAtLeast(0.72f)
     var name = spot.name
-    while (name.isNotEmpty() && type.width(name, p) > 152 * u) name = name.dropLast(1)
-    type.draw(name, x, y, p, soft)
+    while (name.isNotEmpty() && type.width(name, np) > 152 * u) name = name.dropLast(1)
+    type.draw(name, x, y + 3.5f * (p - np), np, soft)
     type.draw(spot.time, x + 160 * u, y, p, main)
     dayMark(canvas, type, spot, x + 160 * u, y, p, main)
     if (width >= 350 * u) type.draw(spot.offset, x + 342 * u, y, p, tube.faint, 1)

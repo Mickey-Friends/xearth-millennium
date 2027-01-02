@@ -98,7 +98,7 @@ jobs:
           "$adb" shell input swipe 900 1200 150 1200 200
           sleep 4
           shot home2
-          printf '\tHome\nPacific/Honolulu\t\nEurope/London\tUncle Bob\nAfrica/Addis_Ababa\t\n' > "$RUNNER_TEMP/seed"
+          printf '\tHome\nPacific/Honolulu\t\nEurope/London\tUncle Bob\nAfrica/Addis_Ababa\t\nAmerica/Los_Angeles\t\t420\t750\t1380\tSan Francisco\t37.7749\t-122.4194\n' > "$RUNNER_TEMP/seed"
           python3 -c 'import sys, html; print("<map><string name=\"places\">" + html.escape(open(sys.argv[1]).read().rstrip("\n")).replace("\t", "&#9;").replace("\n", "&#10;") + "</string></map>")' "$RUNNER_TEMP/seed" > "$RUNNER_TEMP/places.xml"
           "$adb" shell am force-stop "$app"
           "$adb" shell "run-as $app sh -c 'mkdir -p shared_prefs && cat > shared_prefs/places.xml'" < "$RUNNER_TEMP/places.xml"
@@ -181,6 +181,22 @@ jobs:
             sleep 7
             shot "map-fit-$v"
           done
+          # City lookup: "san" and a ZIP code, then save a typed ZIP and see it on the map.
+          "$adb" shell am start -W --activity-clear-task -n "$app/.ConfigActivity" > /dev/null
+          sleep 6
+          tap "London" || true; sleep 2
+          "$adb" shell input text san; sleep 5
+          shot city-san
+          for _ in 1 2 3; do "$adb" shell input keyevent KEYCODE_DEL; done
+          "$adb" shell input text 94501; sleep 5
+          shot city-zip
+          "$adb" shell input keyevent KEYCODE_BACK; sleep 1
+          "$adb" shell input keyevent KEYCODE_BACK; sleep 1
+          for _ in 1 2 3; do tap "Save" && break; "$adb" shell input swipe 540 1700 540 700 300; sleep 2; done
+          sleep 4
+          "$adb" shell am start -W --activity-clear-task -n "$app/.MapConfigActivity" > /dev/null
+          sleep 6
+          shot city-map
           "$adb" logcat -b crash -d > "$RUNNER_TEMP/crash.txt"
           if grep -q mickey_friends "$RUNNER_TEMP/crash.txt"; then
             grep -E 'Exception|Fatal|at io' "$RUNNER_TEMP/crash.txt" | head -n 6 | while read -r l; do echo "::error::$l"; done

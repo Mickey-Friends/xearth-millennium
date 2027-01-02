@@ -9,7 +9,6 @@ import android.os.Bundle
 import android.text.format.DateFormat
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ArrayAdapter
 import android.widget.AutoCompleteTextView
 import android.widget.Button
 import android.widget.EditText
@@ -21,18 +20,18 @@ import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import androidx.glance.appwidget.updateAll
-import java.time.ZoneId
 import java.util.Date
+import java.util.Locale
 import java.util.TimeZone
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
-
-private const val HOME = "Home (phone)"
 
 /** Cities and nicknames, one row each. */
 class ConfigActivity : Activity() {
     private class Row(
         val city: AutoCompleteTextView,
+        /** The choice the field's text stands for. */
+        var picked: Choice,
         val nickname: EditText,
         val timePanel: LinearLayout,
         val minutes: IntArray,
@@ -42,13 +41,6 @@ class ConfigActivity : Activity() {
 
     private val rows = mutableListOf<Row>()
     private lateinit var list: LinearLayout
-    private val choices: List<Pair<String, String>> by lazy {
-        listOf(HOME to "") + ZoneId.getAvailableZoneIds()
-            .filter { '/' in it && !it.startsWith("Etc/") && !it.startsWith("SystemV/") }
-            .map { "${city(it)} (${it.substringBefore('/')})" to it }
-            .sortedBy { it.first }
-    }
-
     private val widgetId: Int
         get() = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
 
@@ -56,7 +48,7 @@ class ConfigActivity : Activity() {
         super.onCreate(state)
         val pad = (16 * resources.displayMetrics.density).toInt()
         val page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(pad, pad, pad, pad) }
-        page.addView(TextView(this).apply { text = "Pick each city and, if you like, a nickname."; textSize = 16f })
+        page.addView(TextView(this).apply { text = "Type each city, or a US ZIP code, and pick from the list. Add a nickname if you like."; textSize = 16f })
         useTimeUntil = Store.useTimeUntil(this)
         page.addView(Switch(this).apply {
             text = "Use time-until"
@@ -101,6 +93,13 @@ class ConfigActivity : Activity() {
         page.addView(button("Put horizontal widget on home screen") { pin(HorizontalReceiver::class.java) })
         page.addView(button("Put vertical widget on home screen") { pin(VerticalReceiver::class.java) })
         page.addView(button("Put time-until widget on home screen") { pin(UntilReceiver::class.java) })
+        page.addView(TextView(this).apply {
+            text = "City and ZIP data: GeoNames (geonames.org), CC BY 4.0."
+            textSize = 12f
+        })
+        // Read the city list before the first keystroke needs it.
+        val app = applicationContext
+        kotlin.concurrent.thread { Gazetteer.get(app) }
         setContentView(ScrollView(this).apply { fitsSystemWindows = true; addView(page) })
         Store.places(this).value!!.forEach(::addRow)
         if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) setResult(RESULT_CANCELED, result())
@@ -114,11 +113,17 @@ class ConfigActivity : Activity() {
             Toast.makeText(this, "Up to $MOST_PLACES places for now", Toast.LENGTH_SHORT).show()
             return
         }
+        val shown = when {
+            place.zone.isEmpty() -> HOME
+            place.town.isNotEmpty() -> place.town
+            else -> "${city(place.zone)} (${place.zone.substringBefore('/')})"
+        }
         val city = AutoCompleteTextView(this).apply {
             setSingleLine()
-            setText(choices.firstOrNull { it.second == place.zone }?.first ?: place.zone)
-            setAdapter(ArrayAdapter(this@ConfigActivity, android.R.layout.simple_dropdown_item_1line, choices.map { it.first }))
+            setText(shown)
+            setAdapter(CityAdapter(this@ConfigActivity))
             threshold = 2
+            dropDownWidth = resources.displayMetrics.widthPixels
             setSelectAllOnFocus(true)
         }
         val nickname = EditText(this).apply { setSingleLine(); hint = "nickname"; setText(place.nickname) }
@@ -161,7 +166,12 @@ class ConfigActivity : Activity() {
         }
         block.addView(line)
         block.addView(times)
-        val row = Row(city, nickname, times, minutes)
+        val row = Row(city, Choice(shown, place.town, place.zone, place.lat, place.lon), nickname, times, minutes)
+        city.setOnItemClickListener { parent, _, position, _ ->
+            row.picked = parent.getItemAtPosition(position) as Choice
+            city.error = null
+            city.setSelection(0)
+        }
         line.addView(city, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 3f))
         line.addView(nickname, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 2f))
         line.addView(button("x") { rows.remove(row); list.removeView(block) }.apply { minWidth = 0; minimumWidth = 0 })
@@ -190,13 +200,16 @@ class ConfigActivity : Activity() {
     private fun save(): Boolean {
         val places = rows.map { row ->
             val typed = row.city.text.toString().trim()
-            val zone = choices.firstOrNull { it.first.equals(typed, true) || city(it.second).equals(typed, true) }?.second
-            if (zone == null) {
-                row.city.error = "Pick a city from the list"
+            val choice = if (typed.equals(row.picked.title, true)) row.picked
+            else if (typed.equals(HOME, true) || typed.equals("home", true)) Choice(HOME, "", "")
+            else Gazetteer.get(this).exact(typed, Locale.getDefault().country)
+            if (choice == null) {
+                row.city.error = "Pick a city or ZIP code from the list"
                 return false
             }
             val minutes = row.minutes
-            Place(zone, row.nickname.text.toString().trim(), minutes[0], minutes[1], minutes[2])
+            Place(choice.zone, row.nickname.text.toString().trim(), minutes[0], minutes[1], minutes[2],
+                choice.town, choice.lat, choice.lon)
         }
         if (places.isEmpty()) {
             Toast.makeText(this, "Add at least one place", Toast.LENGTH_SHORT).show()

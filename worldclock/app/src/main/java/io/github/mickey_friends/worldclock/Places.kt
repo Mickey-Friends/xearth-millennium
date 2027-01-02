@@ -12,9 +12,13 @@ data class Place(
     val wake: Int = 7 * 60,
     val lunch: Int = 12 * 60 + 30,
     val bed: Int = 23 * 60,
+    /** The city or ZIP place chosen, and where it is. Empty for a bare time zone. */
+    val town: String = "",
+    val lat: Double? = null,
+    val lon: Double? = null,
 ) {
     val name: String
-        get() = nickname.ifBlank { if (zone.isEmpty()) "Home" else city(zone) }
+        get() = nickname.ifBlank { if (zone.isEmpty()) "Home" else town.ifBlank { city(zone) } }
 
     fun zoneId(home: ZoneId): ZoneId = if (zone.isEmpty()) home else ZoneId.of(zone)
 }
@@ -29,8 +33,11 @@ fun city(zone: String): String = zone.substringAfterLast('/').replace('_', ' ')
 
 fun encode(places: List<Place>): String =
     places.joinToString("\n") {
-        listOf(it.zone, it.nickname.replace('\t', ' ').replace('\n', ' '), it.wake, it.lunch, it.bed).joinToString("\t")
+        listOf(it.zone, plain(it.nickname), it.wake, it.lunch, it.bed, plain(it.town), it.lat ?: "", it.lon ?: "")
+            .joinToString("\t")
     }
+
+private fun plain(text: String) = text.replace('\t', ' ').replace('\n', ' ')
 
 fun decode(text: String?): List<Place> {
     if (text == null) return DEFAULT_PLACES
@@ -41,7 +48,11 @@ fun decode(text: String?): List<Place> {
         if (part.size >= 2 && (zone.isEmpty() || zone in known)) {
             val usual = Place(zone, part[1])
             fun at(i: Int, other: Int) = part.getOrNull(i)?.toIntOrNull()?.takeIf { it in 0 until 24 * 60 } ?: other
-            usual.copy(wake = at(2, usual.wake), lunch = at(3, usual.lunch), bed = at(4, usual.bed))
+            usual.copy(
+                wake = at(2, usual.wake), lunch = at(3, usual.lunch), bed = at(4, usual.bed),
+                town = part.getOrNull(5).orEmpty(),
+                lat = part.getOrNull(6)?.toDoubleOrNull(), lon = part.getOrNull(7)?.toDoubleOrNull(),
+            )
         } else null
     }.take(MOST_PLACES)
     return places.ifEmpty { DEFAULT_PLACES }
