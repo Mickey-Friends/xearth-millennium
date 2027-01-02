@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.widget.RemoteViews
 import android.graphics.Paint
+import android.graphics.Typeface
 import android.text.format.DateFormat
 import android.util.TypedValue
 import android.view.View
@@ -40,23 +41,23 @@ import java.util.Calendar
 import java.util.TimeZone
 import kotlin.math.floor
 
-private val card = Color(0xE6101622)
-
 abstract class ClockWidget(private val across: Boolean, private val until: Boolean = false) : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val flow = Store.places(context)
         val bright = Store.timesBright(context)
+        val looks = Store.look(context)
         provideContent {
+            val look by looks.collectAsState()
             val places by flow.collectAsState()
             val timesBright by bright.collectAsState()
-            Clocks(context, places ?: DEFAULT_PLACES, timesBright ?: true)
+            Clocks(context, places ?: DEFAULT_PLACES, timesBright ?: true, look ?: Look.NAVY)
         }
     }
 
     @Composable
-    private fun Clocks(context: Context, places: List<Place>, timesBright: Boolean) {
+    private fun Clocks(context: Context, places: List<Place>, timesBright: Boolean, look: Look) {
         val home = ZoneId.systemDefault()
         val now = Instant.now()
         val receiver = when {
@@ -78,18 +79,18 @@ abstract class ClockWidget(private val across: Boolean, private val until: Boole
             else -> minOf(contentHeight / count, 44f)
         }
         val height = if (across) rowHeight + 2 * pad else size.height.value
-        val box = GlanceModifier.fillMaxWidth().height(height.dp).background(card)
+        val box = GlanceModifier.fillMaxWidth().height(height.dp).background(Color(look.card))
             .cornerRadius(if (across) 14.dp else 20.dp).padding(horizontal = 4.dp, vertical = pad.dp).clickable(open)
-        val timeSize = clockSize(context, layout, rowWidth, rowHeight)
+        val timeSize = clockSize(context, layout, rowWidth, rowHeight, look = look)
         if (across) {
             Row(box) {
-                places.forEach { AndroidRemoteViews(cell(context, it, layout, false, timesBright, home, now, timeSize), GlanceModifier.defaultWeight().fillMaxHeight()) }
+                places.forEach { AndroidRemoteViews(cell(context, it, layout, false, timesBright, home, now, timeSize, look), GlanceModifier.defaultWeight().fillMaxHeight()) }
             }
         } else {
             Column(box.padding(horizontal = 10.dp)) {
                 val first = if (until) soonest(places, home, now) else -1
                 places.forEachIndexed { i, place ->
-                    val view = cell(context, place, layout, i == first, timesBright, home, now, timeSize)
+                    val view = cell(context, place, layout, i == first, timesBright, home, now, timeSize, look)
                     if (until) {
                         AndroidRemoteViews(view, GlanceModifier.defaultWeight().fillMaxWidth())
                     } else {
@@ -116,6 +117,7 @@ abstract class ClockWidget(private val across: Boolean, private val until: Boole
  */
 internal fun clockSize(
     context: Context, layout: Int, widthDp: Float, heightDp: Float, use24Hour: Boolean = DateFormat.is24HourFormat(context),
+    look: Look = Look.NAVY,
 ): Float {
     val density = context.resources.displayMetrics.density
     val (widthInset, fraction, maxSize) = when (layout) {
@@ -126,14 +128,18 @@ internal fun clockSize(
     val sample = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
     // Fit both localized day periods before the clock starts ticking.
     val pattern = if (use24Hour) "HH:mm" else "h:mm a"
-    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 100f }
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textSize = 100f
+        // The tube looks set fixed-width type, which runs wider.
+        if (look.tek) typeface = Typeface.MONOSPACE
+    }
     val widest = listOf(11, 23).maxOf { hour ->
         sample.set(Calendar.HOUR_OF_DAY, hour)
         sample.set(Calendar.MINUTE, 58)
         paint.measureText(DateFormat.format(pattern, sample).toString())
     }.coerceAtLeast(1f)
     val fontHeight = paint.fontMetrics.run { descent - ascent }
-    val widthPx = (widthDp - widthInset) * density - 1f
+    val widthPx = (widthDp - widthInset - if (look.tek) 4f else 0f) * density - 1f
     val heightPx = (heightDp - if (layout == R.layout.cell_until) 6f else if (layout == R.layout.cell_down) 2f else 0f) *
         fraction * density - 2f * density - 2f
     return floor(minOf(widthPx * 100f / widest, heightPx * 100f / fontHeight, maxSize * density)).coerceAtLeast(1f)
@@ -152,13 +158,17 @@ internal fun cell(
     home: ZoneId = ZoneId.systemDefault(),
     now: Instant = Instant.now(),
     timeSize: Float = 0f,
+    look: Look = Look.NAVY,
 ): RemoteViews {
     val zone = place.zoneId(home)
-    val views = RemoteViews(context.packageName, layout)
+    val views = RemoteViews(context.packageName, look.layout(layout))
     var accessibleName = place.name
     views.setTextViewText(R.id.name, place.name)
     // Dimmed, the name steps back behind the time; otherwise they match.
-    views.setTextColor(R.id.name, if (timesBright) 0xFFB8C4D6.toInt() else 0xFFFFFFFF.toInt())
+    views.setTextColor(R.id.name, if (timesBright) look.soft else look.bright)
+    views.setTextColor(R.id.time, look.bright)
+    views.setInt(R.id.previous_day, "setBackgroundColor", look.rule)
+    views.setInt(R.id.next_day, "setBackgroundColor", look.rule)
     val day = relativeDay(zone, home, now)
     views.setViewVisibility(R.id.previous_day, if (day < 0) View.VISIBLE else View.INVISIBLE)
     views.setViewVisibility(R.id.next_day, if (day > 0) View.VISIBLE else View.INVISIBLE)
@@ -175,19 +185,23 @@ internal fun cell(
             views.setTextColor(
                 R.id.name,
                 when (state) {
-                    Call.GOOD -> 0xFF7BD88F.toInt()
-                    Call.EARLY, Call.LATE -> 0xFFE8B86B.toInt()
-                    Call.ASLEEP -> 0xFF6B7890.toInt()
+                    // A tube has one color, so brightness alone tells them apart.
+                    Call.GOOD -> if (look.tek) look.bright else 0xFF7BD88F.toInt()
+                    Call.EARLY, Call.LATE -> if (look.tek) look.soft else 0xFFE8B86B.toInt()
+                    Call.ASLEEP -> if (look.tek) look.faint else 0xFF6B7890.toInt()
                 },
             )
         }
         val main = when {
-            soonest -> 0xFFFFC857.toInt()
-            state == Call.ASLEEP -> 0xFF7A879E.toInt()
-            else -> 0xFFFFFFFF.toInt()
+            soonest -> if (look.tek) look.bright else 0xFFFFC857.toInt()
+            state == Call.ASLEEP -> look.faint
+            else -> if (look.tek) look.soft else look.bright
         }
         views.setTextColor(R.id.until, main)
-        views.setTextColor(R.id.time, if (state == Call.ASLEEP) 0xFF8492AA.toInt() else 0xFFB8C4D6.toInt())
+        views.setTextColor(R.id.time, when {
+            state == Call.ASLEEP -> if (look.tek) look.faint else 0xFF8492AA.toInt()
+            else -> look.soft
+        })
     }
     if (day != 0L) {
         val days = kotlin.math.abs(day)

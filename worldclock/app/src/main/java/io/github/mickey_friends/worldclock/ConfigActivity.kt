@@ -14,6 +14,8 @@ import android.widget.AutoCompleteTextView
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.RadioButton
+import android.widget.RadioGroup
 import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
@@ -76,6 +78,21 @@ class ConfigActivity : Activity() {
                 redraw()
             }
         })
+        page.addView(TextView(this).apply { text = "Widget look"; textSize = 16f })
+        val looks = RadioGroup(this)
+        Look.entries.forEach { look ->
+            looks.addView(RadioButton(this).apply {
+                id = View.generateViewId()
+                text = look.label
+                minHeight = (48 * resources.displayMetrics.density).toInt()
+                isChecked = Store.look(this@ConfigActivity).value == look
+                setOnClickListener {
+                    Store.setLook(this@ConfigActivity, look)
+                    redraw()
+                }
+            })
+        }
+        page.addView(looks)
         page.addView(button("Add a city") { addRow(Place("Europe/Paris")) })
         page.addView(button("Save") { if (save()) finish() })
         page.addView(button("Put horizontal widget on home screen") { pin(HorizontalReceiver::class.java) })

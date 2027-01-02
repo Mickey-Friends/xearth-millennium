@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:paddingTop="3dp" android:paddingBottom="3dp">
+    <TextView android:fontFamily="monospace" android:shadowColor="#B0FF7422" android:shadowRadius="6" android:shadowDx="0" android:shadowDy="0" android:id="@+id/name" android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="2.6" android:gravity="start|center_vertical" android:maxLines="1" android:ellipsize="end"
+        android:includeFontPadding="false" android:textColor="#FF9A45" android:autoSizeTextType="uniform"
+        android:autoSizeMinTextSize="8dp" android:autoSizeMaxTextSize="13dp" android:autoSizeStepGranularity="1px" />
+    <TextView android:fontFamily="monospace" android:shadowColor="#B0FF7422" android:shadowRadius="6" android:shadowDx="0" android:shadowDy="0" android:id="@+id/until" android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="4" android:gravity="start|center_vertical" android:maxLines="1" android:ellipsize="end"
+        android:includeFontPadding="false" android:textColor="#FF9A45" android:autoSizeTextType="uniform"
+        android:autoSizeMinTextSize="8dp" android:autoSizeMaxTextSize="19dp" android:autoSizeStepGranularity="1px" />
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="2.6">
+        <FrameLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_gravity="start|top">
+            <TextClock android:fontFamily="monospace" android:shadowColor="#B0FF7422" android:shadowRadius="6" android:shadowDx="0" android:shadowDy="0" android:id="@+id/time" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:paddingStart="2dp" android:paddingEnd="2dp" android:paddingTop="1dp" android:paddingBottom="1dp"
+                android:gravity="start|center_vertical" android:maxLines="1" android:ellipsize="end"
+                android:textSize="12dp" android:includeFontPadding="false" android:textColor="#FF9A45"
+                android:format12Hour="h:mm a" android:format24Hour="HH:mm" />
+            <ImageView android:id="@+id/previous_day" android:layout_width="match_parent" android:layout_height="1dp"
+                android:layout_gravity="top" android:background="#D5E1F0" android:visibility="invisible" android:importantForAccessibility="no" />
+            <ImageView android:id="@+id/next_day" android:layout_width="match_parent" android:layout_height="1dp"
+                android:layout_gravity="bottom" android:background="#D5E1F0" android:visibility="invisible" android:importantForAccessibility="no" />
+        </FrameLayout>
+    </FrameLayout>
+</LinearLayout>

@@ -20,11 +20,12 @@ class FitActivity : Activity() {
             Place("", "Home"), Place("Pacific/Honolulu", "HNL"), Place("Europe/London", "LHR"),
             Place("Pacific/Pago_Pago", "PPG"), Place("Pacific/Kiritimati", "CXI"),
         )
+        val look = Look.entries.firstOrNull { it.name == intent.getStringExtra("look") } ?: Look.NAVY
         val format = DateTimeFormatter.ofPattern("HH:mm")
         fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
         fun card(width: Int, height: Int, layout: Int, across: Boolean, bright: Boolean = true) = LinearLayout(this).apply {
             orientation = if (across) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
-            setBackgroundColor(Color.rgb(16, 22, 34))
+            setBackgroundColor(look.card.toInt())
             val pad = if (layout == R.layout.cell_until) 6 else 2
             setPadding(dp(if (across) 4 else 10), dp(pad), dp(if (across) 4 else 10), dp(pad))
             val first = soonest(places, home, now)
@@ -34,10 +35,10 @@ class FitActivity : Activity() {
                 else -> ((height - 2 * pad) / places.size).coerceAtMost(44).toFloat()
             }
             val cellWidth = if (across) (width - 8f) / places.size else width - 20f
-            val timeSize = clockSize(context, layout, cellWidth, cellHeight, true)
+            val timeSize = clockSize(context, layout, cellWidth, cellHeight, true, look)
             places.forEachIndexed { i, place ->
                 val until = layout == R.layout.cell_until
-                val view = cell(context, place, layout, until && i == first, bright, home, now, timeSize).apply(context, this)
+                val view = cell(context, place, layout, until && i == first, bright, home, now, timeSize, look).apply(context, this)
                 // The debug fixture shows a fixed instant, including both sides of the date line.
                 val shown = "'${format.format(now.atZone(place.zoneId(home)))}'"
                 view.findViewById<TextClock>(R.id.time).apply { format12Hour = shown; format24Hour = shown }

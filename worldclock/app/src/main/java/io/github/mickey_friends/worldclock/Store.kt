@@ -27,6 +27,21 @@ object Store {
         bright.value = on
     }
 
+    private val chosenLook = MutableStateFlow<Look?>(null)
+
+    fun look(context: Context): MutableStateFlow<Look?> {
+        if (chosenLook.value == null) {
+            val name = prefs(context).getString("look", null)
+            chosenLook.value = Look.entries.firstOrNull { it.name == name } ?: Look.NAVY
+        }
+        return chosenLook
+    }
+
+    fun setLook(context: Context, look: Look) {
+        prefs(context).edit().putString("look", look.name).apply()
+        chosenLook.value = look
+    }
+
     fun useTimeUntil(context: Context): Boolean = prefs(context).getBoolean("useTimeUntil", false)
 
     fun setUseTimeUntil(context: Context, on: Boolean) {
