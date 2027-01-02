@@ -157,13 +157,13 @@ private fun dayMark(context: Context, look: Look, color: Int, textSize: Float, t
     val height = (4f * density).roundToInt()
     val stroke = (textSize * 0.08f).coerceIn(1f, 2f * density)
     val y = if (top) 1.5f * density else height - 1.5f * density
-    val bitmap = Bitmap.createBitmap(64, height, Bitmap.Config.ARGB_8888)
+    val bitmap = Bitmap.createBitmap(1, height, Bitmap.Config.ARGB_8888)
     val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         this.color = color
         setShadowLayer(6f, 0f, 0f, (look.rule and 0x00FFFFFF) or (0xB0 shl 24))
     }
     // Run past both ends so stretching to the time's width keeps the line even.
-    Canvas(bitmap).drawRect(-8f, y - stroke / 2f, 72f, y + stroke / 2f, paint)
+    Canvas(bitmap).drawRect(-16f, y - stroke / 2f, 17f, y + stroke / 2f, paint)
     return bitmap
 }
 
