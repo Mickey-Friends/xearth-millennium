@@ -139,7 +139,8 @@ internal fun clockSize(
         paint.measureText(DateFormat.format(pattern, sample).toString())
     }.coerceAtLeast(1f)
     val fontHeight = paint.fontMetrics.run { descent - ascent }
-    val widthPx = (widthDp - widthInset - if (look.tek) 4f else 0f) * density - 1f
+    // A little spare for fixed-width type, whose advances round up at small sizes.
+    val widthPx = (widthDp - widthInset) * density * (if (look.tek) 0.92f else 1f) - 1f
     val heightPx = (heightDp - if (layout == R.layout.cell_until) 6f else if (layout == R.layout.cell_down) 2f else 0f) *
         fraction * density - 2f * density - 2f
     return floor(minOf(widthPx * 100f / widest, heightPx * 100f / fontHeight, maxSize * density)).coerceAtLeast(1f)

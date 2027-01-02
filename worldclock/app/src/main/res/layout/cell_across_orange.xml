@@ -10,7 +10,7 @@
         <FrameLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:layout_gravity="center_horizontal|top">
             <TextClock android:fontFamily="monospace" android:shadowColor="#B0FF7422" android:shadowRadius="6" android:shadowDx="0" android:shadowDy="0" android:id="@+id/time" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:paddingStart="2dp" android:paddingEnd="2dp" android:paddingTop="1dp" android:paddingBottom="1dp"
+                android:paddingTop="1dp" android:paddingBottom="1dp"
                 android:gravity="center" android:maxLines="1" android:ellipsize="end"
                 android:textSize="19dp" android:includeFontPadding="false" android:textColor="#FF9A45"
                 android:format12Hour="h:mm a" android:format24Hour="HH:mm" />
