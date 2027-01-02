@@ -129,6 +129,27 @@ jobs:
           set_wallpaper '<string name="night">never</string><int name="wallpaperLap" value="0" />'
           still=$(count 40)
           shot 3-still
+          # Switch the running wallpaper from the app's settings, then back out, as a person would.
+          choose() {
+            "$adb" shell am start -W -n "$app/io.github.mickey_friends.xearth.MainActivity" > /dev/null
+            sleep 5
+            tap '⋮'; sleep 2
+            tap 'Looks and motion'; sleep 5
+            tap "$1" || echo "::error::no choice $1"
+            sleep 2
+            [ -z "${2:-}" ] || shot "$2"
+            "$adb" shell input keyevent KEYCODE_BACK; sleep 2
+            "$adb" shell input keyevent KEYCODE_BACK; sleep 8
+          }
+          choose 'Orbit, one lap in 1 minute, satellites wiggle' 6-live-settings; to_quick=$(count 10)
+          choose 'Slow orbit, one lap in 5 minutes'; to_slow=$(count 10)
+          choose 'Still (Battery Saver does this too)'; to_still=$(count 30)
+          shot 7-live-still-a; sleep 8; shot 7-live-still-b
+          choose 'Orbit, one lap in 1 minute, satellites wiggle'; again=$(count 10)
+          shot 8-live-orbit-a; sleep 8; shot 8-live-orbit-b
+          echo "::notice title=live switch::frames after choosing in the app: quick 10 s $to_quick, slow 10 s $to_slow, still 30 s $to_still, quick again 10 s $again"
+          [ "$to_quick" -ge 100 ] && [ "$to_slow" -ge 30 ] && [ "$to_slow" -le 90 ] && [ "$to_still" -le 3 ] && [ "$again" -ge 100 ] ||
+            { echo "::error::choosing a motion did not change the running wallpaper"; exit 1; }
           set_wallpaper '<string name="night">always</string>'
           shot 4-orbit-dark-a; sleep 8; shot 4-orbit-dark-b
           "$adb" logcat -b crash -d > "$RUNNER_TEMP/crash.txt"

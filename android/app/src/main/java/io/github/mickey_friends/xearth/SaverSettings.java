@@ -127,7 +127,7 @@ public final class SaverSettings extends Activity {
         }
         page.addView(which);
 
-        heading(page, "Screen saver motion");
+        heading(page, "Screen saver motion (not the wallpaper)");
         RadioGroup motion = new RadioGroup(this);
         int[] laps = {SLOW_LAP, DEFAULT_LAP, 0};
         String[] names = {"Slow orbit, one lap in 5 minutes",
@@ -283,16 +283,16 @@ public final class SaverSettings extends Activity {
                 "Slow orbit, one lap in 5 minutes", "Still (Battery Saver does this too)"};
         for (int i = 0; i < wallpaperLaps.length; i++) {
             int lap = wallpaperLaps[i];
-            RadioButton button = choice(wallpaperMotion, 201 + i, wallpaperNames[i]);
+            RadioButton button = choice(wallpaperMotion, 401 + i, wallpaperNames[i]);
             button.setOnClickListener(
                     view -> store(this).edit().putInt("wallpaperLap", lap).apply());
             if (lap == wallpaperLap(this)) {
-                wallpaperMotion.check(201 + i);
+                wallpaperMotion.check(401 + i);
             }
         }
         page.addView(wallpaperMotion, 1);
         TextView motionHeading = new TextView(this);
-        motionHeading.setText("Wallpaper motion");
+        motionHeading.setText("Wallpaper motion (home screen)");
         motionHeading.setTextSize(20);
         page.addView(motionHeading, 1);
         scroll.addView(page);
