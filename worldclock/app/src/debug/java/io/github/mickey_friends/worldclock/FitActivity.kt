@@ -20,6 +20,7 @@ class FitActivity : Activity() {
             Place("", "Home"), Place("Pacific/Honolulu", "HNL"), Place("Europe/London", "LHR"),
             Place("Pacific/Pago_Pago", "PPG"), Place("Pacific/Kiritimati", "CXI"),
         )
+        intent.getStringExtra("map")?.let { showMap(it, home, now); return }
         val look = Look.entries.firstOrNull { it.name == intent.getStringExtra("look") } ?: Look.NAVY
         val format = DateTimeFormatter.ofPattern("HH:mm")
         fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
@@ -70,6 +71,35 @@ class FitActivity : Activity() {
             addView(card(108, 320, R.layout.cell_down, false))
             addView(card(170, 178, R.layout.cell_until, false))
         })
+        setContentView(page)
+    }
+
+    /** The map clock at a large, a usual, a small and a short widget size, from the widget's own renderer. */
+    private fun showMap(variant: String, home: ZoneId, now: Instant) {
+        val places = listOf(
+            Place("", "Home"), Place("Pacific/Honolulu", "HNL"), Place("Pacific/Pago_Pago", "PPG"),
+            Place("Pacific/Kiritimati", "CXI"), Place("Europe/London", "LHR"), Place("Asia/Kolkata", "DEL"),
+        )
+        val options = when (variant) {
+            "all" -> MapOptions(hours24 = false, projection = Projection.MERCATOR, green = false,
+                hourBanner = Banner.ABOVE, offsetBanner = Banner.BELOW)
+            "bare" -> MapOptions(header = false, terminator = false, table = false, names = false,
+                offsetBanner = Banner.OFF, projection = Projection.PETERS)
+            else -> MapOptions()
+        }
+        val page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            fitsSystemWindows = true
+            setBackgroundColor(Color.DKGRAY)
+        }
+        fun add(row: LinearLayout, w: Int, h: Int) = row.addView(
+            android.widget.ImageView(this).apply { setImageBitmap(renderMap(context, places, options, w, h, home, now)) },
+            LinearLayout.LayoutParams(w, h).apply { setMargins(12, 12, 0, 0) },
+        )
+        fun row() = LinearLayout(this).also { page.addView(it) }
+        add(row(), 1056, 860)
+        add(row(), 1056, 620)
+        row().let { add(it, 522, 500); add(it, 522, 300) }
         setContentView(page)
     }
 }

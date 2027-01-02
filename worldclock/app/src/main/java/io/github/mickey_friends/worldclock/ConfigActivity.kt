@@ -95,6 +95,9 @@ class ConfigActivity : Activity() {
         page.addView(looks)
         page.addView(button("Add a city") { addRow(Place("Europe/Paris")) })
         page.addView(button("Save") { if (save()) finish() })
+        page.addView(button("Map clock design") {
+            if (save()) startActivity(Intent(this, MapConfigActivity::class.java))
+        })
         page.addView(button("Put horizontal widget on home screen") { pin(HorizontalReceiver::class.java) })
         page.addView(button("Put vertical widget on home screen") { pin(VerticalReceiver::class.java) })
         page.addView(button("Put time-until widget on home screen") { pin(UntilReceiver::class.java) })
@@ -180,6 +183,7 @@ class ConfigActivity : Activity() {
             HorizontalClock().updateAll(app)
             VerticalClock().updateAll(app)
             UntilClock().updateAll(app)
+            MapWidget.redraw(app)
         }
     }
 
