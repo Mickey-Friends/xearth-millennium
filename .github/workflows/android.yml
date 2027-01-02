@@ -262,7 +262,13 @@ jobs:
           sleep 3
           "$adb" shell am start -W --activity-clear-task -n "$app/.SaverSettings"
           sleep 5
-          tap "Still, under the sun"
+          # The wallpaper's choices sit above these now, so scroll down to it.
+          for _ in 1 2 3 4 5 6; do
+            tap_once "Still, under the sun" && break
+            "$adb" shell input swipe 540 1700 540 1100 800
+            sleep 2
+          done
+          tap_once "Still, under the sun" || { echo "test failed: no control 'Still, under the sun'"; exit 1; }
           sleep 2
           "$adb" shell input keyevent KEYCODE_HOME
           "$adb" shell cmd dreams start-dreaming
