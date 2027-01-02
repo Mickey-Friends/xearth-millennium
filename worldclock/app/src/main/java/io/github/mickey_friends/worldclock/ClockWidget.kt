@@ -168,8 +168,6 @@ internal fun cell(
     // Dimmed, the name steps back behind the time; otherwise they match.
     views.setTextColor(R.id.name, if (timesBright) look.soft else look.bright)
     views.setTextColor(R.id.time, look.bright)
-    views.setInt(R.id.previous_day, "setBackgroundColor", look.rule)
-    views.setInt(R.id.next_day, "setBackgroundColor", look.rule)
     val day = relativeDay(zone, home, now)
     views.setViewVisibility(R.id.previous_day, if (day < 0) View.VISIBLE else View.INVISIBLE)
     views.setViewVisibility(R.id.next_day, if (day > 0) View.VISIBLE else View.INVISIBLE)
@@ -203,6 +201,16 @@ internal fun cell(
             state == Call.ASLEEP -> if (look.tek) look.faint else 0xFF8492AA.toInt()
             else -> look.soft
         })
+    }
+    // On a tube the day marks are drawn like the time they mark: same colour, same glow.
+    val timeColor = when {
+        !until -> look.bright
+        call(place, zone, now) == Call.ASLEEP -> look.faint
+        else -> look.soft
+    }
+    for (mark in intArrayOf(R.id.previous_day, R.id.next_day)) {
+        if (look.tek) views.setInt(mark, "setColorFilter", timeColor)
+        else views.setInt(mark, "setBackgroundColor", look.rule)
     }
     if (day != 0L) {
         val days = kotlin.math.abs(day)
