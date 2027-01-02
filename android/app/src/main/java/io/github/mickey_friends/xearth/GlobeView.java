@@ -68,8 +68,10 @@ final class GlobeView extends View {
     private int[] crosses;
     private final Paint crossPaint = new Paint();
     private int buffer;
-    /** A wallpaper: no beam, no twinkle, and few redraws. */
+    /** A wallpaper: no beam, and it stops altogether when out of sight. */
     private boolean calm;
+    /** Where the wallpaper's orbit set out from. */
+    private double orbitFrom;
     private long shownAt;
     private boolean outdated;
     private double startLongitude;
@@ -166,6 +168,12 @@ final class GlobeView extends View {
     void calm() {
         calm = true;
         writing = false;
+        orbitFrom = Renderer.sunPosition()[1];
+    }
+
+    /** Seconds for a lap of the wallpaper's orbit; 0 holds it still, as Battery Saver does. */
+    private int wallpaperLap() {
+        return saving() ? 0 : SaverSettings.wallpaperLap(getContext());
     }
 
     /** A setting changed: the picture held for the next visit will not do. */
@@ -186,7 +194,8 @@ final class GlobeView extends View {
         if (showing) {
             invalidate();
             long age = SystemClock.elapsedRealtime() - shownAt;
-            if (shown == null || outdated || age >= WALLPAPER_FRESH_MILLIS) {
+            if (shown == null || outdated || age >= WALLPAPER_FRESH_MILLIS
+                    || calm && wallpaperLap() > 0) {
                 requestFrame();
             } else if (moving()) {
                 ui.postDelayed(nextFrame, WALLPAPER_FRESH_MILLIS - age);
@@ -264,12 +273,19 @@ final class GlobeView extends View {
         if (calm) {
             outdated = false;
             // Stand east of the sun, so that night is in view too.
-            if (sun && SaverSettings.terminator(getContext())) {
+            int lap = wallpaperLap();
+            if (sun && lap > 0) {
+                double[] view = Orbit.position(
+                        SystemClock.elapsedRealtime() / (lap * 1000.0), orbitFrom);
+                lat = view[0];
+                lon = view[1];
+                sun = false;
+            } else if (sun && SaverSettings.terminator(getContext())) {
                 lon = Math.IEEEremainder(Renderer.sunPosition()[1] + EVENING, 360);
                 lat = EVENING_LATITUDE;
                 sun = false;
             }
-            Log.i("xearth", "wallpaper frame");
+            Log.d("xearth", "wallpaper frame");
         }
         final boolean followTheSun = sun;
         final int drawStyle = style;
@@ -328,7 +344,12 @@ final class GlobeView extends View {
                     requestFrame();
                 } else if (calm) {
                     ui.removeCallbacks(nextFrame);
-                    if (showing() && moving()) {
+                    int lap = wallpaperLap();
+                    if (showing() && lap > 0) {
+                        // About 15 frames a second for the quick lap, 6 for the slow one.
+                        long interval = lap > 120 ? 166 : 66;
+                        ui.postDelayed(nextFrame, Math.max(20, interval - took));
+                    } else if (showing() && moving()) {
                         ui.postDelayed(nextFrame, WALLPAPER_SATELLITE_MILLIS);
                     }
                 } else if ((lapSeconds > 0 || Look.isVector(drawStyle) || satellites || planes || starlink

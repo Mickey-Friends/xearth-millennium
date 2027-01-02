@@ -82,6 +82,11 @@ public final class SaverSettings extends Activity {
         return store(context).getBoolean("nixieClock", true);
     }
 
+    /** Seconds for one lap of the wallpaper's orbit; 0 holds it still. */
+    static int wallpaperLap(Context context) {
+        return store(context).getInt("wallpaperLap", DEFAULT_LAP);
+    }
+
     /** Whether the wallpaper looks from the evening side, to keep night in view. */
     static boolean terminator(Context context) {
         return store(context).getBoolean("wallpaperTerminator", true);
@@ -265,13 +270,31 @@ public final class SaverSettings extends Activity {
                         new android.content.ComponentName(this, XearthWallpaper.class))));
         page.addView(wallpaper, 0);
         CheckBox evening = new CheckBox(this);
-        evening.setText("Wallpaper shows day and night");
+        evening.setText("Still wallpaper shows day and night");
         evening.setTextSize(17);
         evening.setMinHeight(dp(48));
         evening.setChecked(terminator(this));
         evening.setOnCheckedChangeListener((view, on) ->
                 store(this).edit().putBoolean("wallpaperTerminator", on).apply());
         page.addView(evening, 1);
+        RadioGroup wallpaperMotion = new RadioGroup(this);
+        int[] wallpaperLaps = {DEFAULT_LAP, SLOW_LAP, 0};
+        String[] wallpaperNames = {"Orbit, one lap in 1 minute, satellites wiggle",
+                "Slow orbit, one lap in 5 minutes", "Still (Battery Saver does this too)"};
+        for (int i = 0; i < wallpaperLaps.length; i++) {
+            int lap = wallpaperLaps[i];
+            RadioButton button = choice(wallpaperMotion, 201 + i, wallpaperNames[i]);
+            button.setOnClickListener(
+                    view -> store(this).edit().putInt("wallpaperLap", lap).apply());
+            if (lap == wallpaperLap(this)) {
+                wallpaperMotion.check(201 + i);
+            }
+        }
+        page.addView(wallpaperMotion, 1);
+        TextView motionHeading = new TextView(this);
+        motionHeading.setText("Wallpaper motion");
+        motionHeading.setTextSize(20);
+        page.addView(motionHeading, 1);
         scroll.addView(page);
         setContentView(scroll);
     }

@@ -74,59 +74,76 @@ jobs:
                   break' "$RUNNER_TEMP/ui.xml" "$1")
             [ -n "$point" ] && "$adb" shell input tap $point
           }
+          python3 -c 'import PIL' 2>/dev/null || pip install --quiet --break-system-packages pillow
           frames() { "$adb" logcat -d -s xearth | grep -c 'wallpaper frame' || true; }
           "$adb" install "$RUNNER_TEMP/xearth-preview.apk"
           sleep 30
           "$adb" shell input keyevent KEYCODE_WAKEUP
           "$adb" shell wm dismiss-keyguard
           # Classic color, whatever the emulator's light sensor says.
-          printf '<map><string name="night">never</string></map>' |
-            "$adb" shell "run-as $app sh -c 'mkdir -p shared_prefs && cat > shared_prefs/saver.xml'"
-          "$adb" shell am start -W -a android.service.wallpaper.CHANGE_LIVE_WALLPAPER \
-            --ecn android.service.wallpaper.extra.LIVE_WALLPAPER_COMPONENT "$app/io.github.mickey_friends.xearth.XearthWallpaper"
-          sleep 20
-          shot 1-picker
-          tap 'Set wallpaper' || { echo "::error::no Set wallpaper button"; exit 1; }
-          sleep 5
-          tap 'Home screen' || tap 'Home screen and lock screen' || true
-          sleep 5
-          "$adb" shell input keyevent KEYCODE_HOME
-          sleep 10
+          prefs() {
+            printf '<map>%s</map>' "$1" |
+              "$adb" shell "run-as $app sh -c 'mkdir -p shared_prefs && cat > shared_prefs/saver.xml'"
+          }
+          set_wallpaper() {
+            "$adb" shell am force-stop "$app"
+            prefs "$1"
+            "$adb" shell am start -W -a android.service.wallpaper.CHANGE_LIVE_WALLPAPER \
+              --ecn android.service.wallpaper.extra.LIVE_WALLPAPER_COMPONENT "$app/io.github.mickey_friends.xearth.XearthWallpaper" > /dev/null
+            sleep 15
+            tap 'Set wallpaper' || { echo "::error::no Set wallpaper button"; exit 1; }
+            sleep 5
+            tap 'Home screen' || tap 'Home screen and lock screen' || true
+            sleep 4
+            "$adb" shell input keyevent KEYCODE_HOME
+            sleep 10
+          }
+          # The logcat buffer must hold a minute of frames.
+          "$adb" logcat -G 4M
+          count() { "$adb" logcat -c; sleep "$1"; frames; }
+          set_wallpaper '<string name="night">never</string>'
           "$adb" shell dumpsys wallpaper | grep -q XearthWallpaper || { echo "::error::wallpaper not set"; exit 1; }
-          shot 2-home-classic
-          "$adb" logcat -c; sleep 70; seen=$(frames)
+          shot 1-orbit-a; sleep 8; shot 2-orbit-b
+          orbit=$(count 10)
+          "$adb" shell screenrecord --time-limit 15 --size 540x1200 /sdcard/orbit.mp4
+          "$adb" pull /sdcard/orbit.mp4 "$RUNNER_TEMP/shots/orbit.mp4" > /dev/null
           "$adb" shell am start -W -a android.settings.SETTINGS > /dev/null
-          sleep 8; "$adb" logcat -c; sleep 70; covered=$(frames)
+          sleep 8; covered=$(count 20)
           "$adb" shell input keyevent KEYCODE_HOME
           sleep 5
           "$adb" shell input keyevent KEYCODE_SLEEP
-          sleep 8; "$adb" logcat -c; sleep 70; off=$(frames)
+          sleep 8; off=$(count 20)
           "$adb" shell input keyevent KEYCODE_WAKEUP
           "$adb" shell wm dismiss-keyguard
+          "$adb" shell input keyevent KEYCODE_HOME
           sleep 5
-          "$adb" shell screenrecord --time-limit 16 --size 540x1200 /sdcard/tour.mp4 &
-          recording=$!
-          sleep 4; "$adb" shell am start -W -a android.settings.SETTINGS > /dev/null
-          sleep 4; "$adb" shell input keyevent KEYCODE_HOME
-          wait $recording
-          "$adb" pull /sdcard/tour.mp4 "$RUNNER_TEMP/shots/tour.mp4" > /dev/null
-          # The dark-room look: a still vector globe.
-          "$adb" shell am force-stop "$app"
-          printf '<map><string name="night">always</string></map>' |
-            "$adb" shell "run-as $app sh -c 'cat > shared_prefs/saver.xml'"
-          "$adb" shell am start -W -a android.service.wallpaper.CHANGE_LIVE_WALLPAPER \
-            --ecn android.service.wallpaper.extra.LIVE_WALLPAPER_COMPONENT "$app/io.github.mickey_friends.xearth.XearthWallpaper"
-          sleep 10; tap 'Set wallpaper' || true; sleep 5; tap 'Home screen' || tap 'Home screen and lock screen' || true
-          sleep 3; "$adb" shell input keyevent KEYCODE_HOME; sleep 10
-          shot 3-home-dark-room
+          "$adb" shell cmd battery unplug
+          "$adb" shell settings put global low_power 1
+          sleep 15; saver=$(count 20)
+          "$adb" shell settings put global low_power 0
+          "$adb" shell cmd battery reset
+          "$adb" shell am start -W -n "$app/io.github.mickey_friends.xearth.SaverSettings" > /dev/null
+          sleep 8; shot 5-settings
+          set_wallpaper '<string name="night">never</string><int name="wallpaperLap" value="300" />'
+          slow=$(count 10)
+          set_wallpaper '<string name="night">never</string><int name="wallpaperLap" value="0" />'
+          still=$(count 40)
+          shot 3-still
+          set_wallpaper '<string name="night">always</string>'
+          shot 4-orbit-dark-a; sleep 8; shot 4-orbit-dark-b
           "$adb" logcat -b crash -d > "$RUNNER_TEMP/crash.txt"
           if grep -q mickey_friends "$RUNNER_TEMP/crash.txt"; then
             grep -E 'Exception|Fatal|at io' "$RUNNER_TEMP/crash.txt" | head -n 6 | while read -r l; do echo "::error::$l"; done
             exit 1
           fi
-          echo "::notice title=wallpaper::frames in 70 s: home $seen, covered by an app $covered, screen off $off"
-          [ "$seen" -ge 1 ] && [ "$seen" -le 4 ] && [ "$covered" -eq 0 ] && [ "$off" -eq 0 ] ||
-            { echo "::error::drew at the wrong times: home $seen covered $covered off $off"; exit 1; }
+          moved=$(python3 -c 'import sys
+          from PIL import Image, ImageChops
+          a, b = (Image.open(p).convert("RGB").crop((0, 300, 1080, 1300)) for p in sys.argv[1:])
+          print(sum(1 for p in ImageChops.difference(a, b).getdata() if max(p) > 40))' "$RUNNER_TEMP/shots/1-orbit-a.png" "$RUNNER_TEMP/shots/2-orbit-b.png")
+          echo "::notice title=wallpaper::frames: orbit 10 s $orbit, slow 10 s $slow, still 40 s $still, covered 20 s $covered, screen off 20 s $off, battery saver 20 s $saver; pixels changed in 8 s of orbit $moved"
+          [ "$orbit" -ge 20 ] && [ "$slow" -ge 10 ] && [ "$still" -le 3 ] && [ "$covered" -eq 0 ] && [ "$off" -eq 0 ] &&
+            [ "$saver" -le 2 ] && [ "$moved" -ge 2000 ] ||
+            { echo "::error::wallpaper drew at the wrong times or did not move"; exit 1; }
       - name: Keep the pictures
         if: always()
         uses: actions/upload-artifact@v4

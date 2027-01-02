@@ -8,7 +8,7 @@ import android.view.SurfaceHolder;
 /**
  * Live wallpaper: the globe under the real sun behind the home screen, in the
  * style chosen for a lit or a dark room. It draws only while it can be seen,
- * with no moving beam or twinkle, to spare the battery.
+ * orbiting unless asked to hold still, with no moving beam.
  */
 public final class XearthWallpaper extends WallpaperService {
     @Override
